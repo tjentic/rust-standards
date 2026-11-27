@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rust-standards",
+  "description": "Apply the selected Rust engineering conventions to implementation and review.",
+  "author": { "name": "Tommy Seery" }
+}

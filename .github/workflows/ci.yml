@@ -1,0 +1,41 @@
+name: Rust standards
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: 1.100.0
+          components: rustfmt, clippy
+      - run: uv sync --locked
+      - run: uv run --locked ruff format --check
+      - run: uv run --locked ruff check
+      - run: uv run --locked mypy
+      - run: uv run --locked pytest
+      - run: uv tool run --isolated --python 3.12 --from git+https://github.com/tjdevkit/python-standards.git@8a3bf5a435227cfbc681d20e4a0286e7d8d30887 check-python-standards --root .
+      - run: uv build
+      - name: Build a generated Rust application
+        shell: pwsh
+        run: |
+          uv run --locked new-rust-project --name scaffold-smoke --destination $env:RUNNER_TEMP --toolchain 1.100.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Set-Location (Join-Path $env:RUNNER_TEMP 'scaffold-smoke')
+          cargo fmt --all --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo clippy --workspace --all-targets --all-features -- -D warnings
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo test --workspace --all-features
+          exit $LASTEXITCODE
