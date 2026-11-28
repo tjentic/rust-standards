@@ -1,5 +1,5 @@
 ---
-name: apply-rust-standards
+name: review
 description: Apply the project's selected Rust engineering conventions when writing or reviewing Rust, shaping crate boundaries, or configuring Cargo, Clippy and tests.
 ---
 
