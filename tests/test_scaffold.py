@@ -60,7 +60,7 @@ def test_preview_and_existing_project(
 def test_skill_indexes_each_canonical_convention() -> None:
     root = Path(__file__).resolve().parents[1]
     conventions = root / "standards/convention"
-    skill = root / "skills/review/SKILL.md"
+    skill = root / "skills/conventions/SKILL.md"
     targets = re.findall(r"\]\(([^)\s]+)\)", skill.read_text(encoding="utf-8"))
     paths = {(skill.parent / target).resolve() for target in targets}
     assert all(path.exists() for path in paths)
