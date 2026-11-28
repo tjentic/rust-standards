@@ -42,10 +42,10 @@ raises-require-match-for = ["*"]
 strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "exhaustive-match"]
-files = ["src", "tests", "hooks"]
+files = ["src", "tests", "hooks", ".codex-plugin/windows_command.py"]
 
 [tool.pytest]
 strict = true
-testpaths = ["tests", "hooks/tests"]
+testpaths = ["tests"]
 addopts = ["--import-mode=importlib", "--disable-socket", "-ra"]
 filterwarnings = ["error"]

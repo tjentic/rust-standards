@@ -23,7 +23,7 @@ A reviewer can find the review criteria in each selected stack with
 
 ### Load the conventions in an agent session
 
-Enable the `rust` plugin for the project to load the full Rust conventions on startup and resume. The bundled `SessionStart` hooks read the Markdown from the installed package using Python 3 on the host's `python` command. They send the files in groups that fit the native hook output limit.
+Enable the `rust` plugin for the project to load the full Rust conventions on startup and resume. The bundled `SessionStart` hooks read the Markdown from the installed package using the packaged launcher and Python 3 on PATH. On Windows, Codex also uses the `pythonw` executable supplied with Python. They send the files in groups that fit the native hook output limit.
 
 - **Claude Code.** Install from your registered marketplace in the intended checkout with `claude plugin install rust@MARKETPLACE --scope local`, then open a session.
 - **Codex.** Install from your registered marketplace. For project-only use, set `enabled = false` under `[plugins."rust@MARKETPLACE"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`. Review the plugin hooks when prompted or through `/hooks` before starting or resuming a session.
@@ -52,3 +52,7 @@ toolchain selection. [Generator usage](standards/tool/new-rust-project.md)
 Follow the [adoption instruction](standards/instruction/adopting-conventions.md)
 when proposing a shared rule. Use the [learning path](standards/guide/learning-path.md)
 to choose the next Rust topic to practice.
+
+## Updating plugin hooks
+
+Edit the shared command registrations in `hooks/hooks.json`. The generated Codex configuration and its Windows helper live together in `.codex-plugin/`. From the `plugin-tools` checkout at the revision pinned in CI, run `python bundle.py /path/to/this-plugin` and commit the generated bundle. CI checks the launcher and both native manifests against that revision.

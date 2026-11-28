@@ -5,11 +5,31 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/load_conventions.py\" domain-design error-handling code-style"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/bin/tj_hook",
+            "args": [
+              "--",
+              "python",
+              "-I",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/load_markdown.py",
+              "domain-design",
+              "error-handling",
+              "code-style"
+            ]
           },
           {
             "type": "command",
-            "command": "python -I \"${CLAUDE_PLUGIN_ROOT}/hooks/load_conventions.py\" project-layout persistence testing toolchain code-excerpts"
+            "command": "${CLAUDE_PLUGIN_ROOT}/hooks/bin/tj_hook",
+            "args": [
+              "--",
+              "python",
+              "-I",
+              "${CLAUDE_PLUGIN_ROOT}/hooks/load_markdown.py",
+              "project-layout",
+              "persistence",
+              "testing",
+              "toolchain",
+              "code-excerpts"
+            ]
           }
         ]
       }
