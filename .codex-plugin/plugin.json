@@ -1,8 +1,8 @@
 {
-  "name": "rust-standards",
-  "description": "Apply the selected Rust engineering conventions to implementation and review.",
   "author": {
     "name": "Tommy Seery"
   },
-  "hooks": "./hooks/codex.json"
+  "description": "Apply the selected Rust engineering conventions to implementation and review.",
+  "hooks": "./hooks/codex.json",
+  "name": "rust"
 }
