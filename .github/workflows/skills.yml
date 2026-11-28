@@ -9,4 +9,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: tjentic/plugin-template@09a670d94b3398017bf3c233e618ca7111df048e
+      - uses: tjentic/plugin-template@88b314d55dbb15aebe8579df9c254c76e8e7fe57
+        with:
+          select: rust

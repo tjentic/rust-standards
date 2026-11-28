@@ -18,3 +18,7 @@ Windows and Ubuntu CI. They include shared Codex and Claude Code instructions.
 Git initialization is a separate step.
 
 Run the [Rust gate](../convention/toolchain.md) from the generated project.
+
+The generator uses the shared standards catalog to select contributor plugins from the planned files and installs its pinned repository standards workflow. CI checks selections again as the repository changes. [Repository setup](https://github.com/tjentic/plugin-template#set-up-a-repository)
+
+Pass `--catalog PATH` to generate a project with your own policy. The generator copies that catalog into the new repository for CI. Repeat `--select ENTRY` for additional explicit selections.
