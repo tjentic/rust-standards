@@ -1,4 +1,6 @@
+import json
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -21,6 +23,14 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     assert main(arguments) == 0
 
     project = tmp_path / "example"
+    plugin = "rust@tjentic-rust"
+    assert json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))[
+        "enabledPlugins"
+    ] == {plugin: True}
+    assert tomllib.loads((project / ".codex/config.toml").read_text(encoding="utf-8"))[
+        "plugins"
+    ] == {plugin: {"enabled": True}}
+    assert (project / ".github/workflows/repository-standards.yml").is_file()
     assert (project / "src/lib.rs").is_file()
     assert (project / "src/main.rs").exists() is (not library)
     assert (project / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"

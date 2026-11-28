@@ -6,6 +6,8 @@ import subprocess
 from importlib.resources import files
 from pathlib import Path
 
+from repo_standards import starter_files
+
 from rust_standards.errors import RustStandardsError
 
 _NAME = re.compile(r"^[a-z][a-z0-9]*(?:[-_][a-z0-9]+)*$")
@@ -178,6 +180,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dry-run", action="store_true", help="list files without creating them"
     )
+    parser.add_argument(
+        "--catalog",
+        type=Path,
+        help="use this standards catalog for setup and generated CI",
+    )
+    parser.add_argument(
+        "--select",
+        action="append",
+        default=[],
+        help="additional catalog entry to enable",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -194,6 +207,9 @@ def main(argv: list[str] | None = None) -> int:
             args.toolchain or _installed_stable(),
             library=args.lib,
         )
+        planned.update(
+            starter_files(planned, catalog=args.catalog, selected=args.select)
+        )
         if args.dry_run:
             for relative in planned:
                 print(project / relative)
@@ -203,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
             path = project / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(contents, encoding="utf-8", newline="\n")
-    except (RustStandardsError, OSError) as error:
+    except (RustStandardsError, ValueError, TypeError, OSError) as error:
         parser.exit(1, f"error: {error}\n")
     print(f"created {project}")
     return 0

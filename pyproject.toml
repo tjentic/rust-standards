@@ -4,7 +4,7 @@ version = "0.0.0.dev0"
 description = "Rust engineering standards and a project generator"
 requires-python = ">=3.12"
 readme = "README.md"
-dependencies = []
+dependencies = ["tjentic-plugin-template @ git+https://github.com/tjentic/plugin-template.git@88b314d55dbb15aebe8579df9c254c76e8e7fe57"]
 
 [project.scripts]
 new-rust-project = "rust_standards.scaffold:main"

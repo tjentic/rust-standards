@@ -23,10 +23,12 @@ A reviewer can find the review criteria in each selected stack with
 
 ### Load the conventions in an agent session
 
+This repository publishes the `tjentic-rust` marketplace for both hosts. Trusted projects generated with `new-rust-project` declare the marketplace and select its plugin in both native project settings. Claude Code can install it with `claude plugin marketplace add tjentic/rust-standards` and `claude plugin install rust@tjentic-rust --scope project` from the project.
+
 Enable the `rust` plugin for the project to load the full Rust conventions on startup and resume. The bundled `SessionStart` hooks read the Markdown from the installed package using the packaged launcher and Python 3 on PATH. On Windows, Codex also uses the `pythonw` executable supplied with Python. They send the files in groups that fit the native hook output limit.
 
-- **Claude Code.** Install from your registered marketplace in the intended checkout with `claude plugin install rust@MARKETPLACE --scope local`, then open a session.
-- **Codex.** Install from your registered marketplace. For project-only use, set `enabled = false` under `[plugins."rust@MARKETPLACE"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`. Review the plugin hooks when prompted or through `/hooks` before starting or resuming a session.
+- **Claude Code.** Install from your registered marketplace in the intended checkout with `claude plugin install rust@tjentic-rust --scope local`, then open a session.
+- **Codex.** Install from your registered marketplace. For project-only use, set `enabled = false` under `[plugins."rust@tjentic-rust"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`. Review the plugin hooks when prompted or through `/hooks` before starting or resuming a session.
 
 Use `rust:conventions` for implementation guidance. For a PR or working change, use [the shared `dev:review` skill](https://github.com/tjentic/dev-standards) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can continue using their pinned paths. [Agent entry point](skills/conventions/SKILL.md)
 
