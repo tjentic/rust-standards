@@ -28,7 +28,7 @@ Enable the `rust` plugin for the project to load the full Rust conventions on st
 - **Claude Code.** Install from your registered marketplace in the intended checkout with `claude plugin install rust@MARKETPLACE --scope local`, then open a session.
 - **Codex.** Install from your registered marketplace. For project-only use, set `enabled = false` under `[plugins."rust@MARKETPLACE"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`. Review the plugin hooks when prompted or through `/hooks` before starting or resuming a session.
 
-Use the existing `rust:review` skill for a guided review. Teams that select individual convention files for checked-in project instructions can continue using their pinned paths. [Agent entry point](skills/review/SKILL.md)
+Use `rust:conventions` for implementation guidance. For a PR or working change, use [the shared `dev:review` skill](https://github.com/tjentic/dev-standards) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can continue using their pinned paths. [Agent entry point](skills/conventions/SKILL.md)
 
 When upgrading from the previous plugin name, change your marketplace entry and project settings from `rust-standards` to `rust`, then reinstall from the same repository.
 

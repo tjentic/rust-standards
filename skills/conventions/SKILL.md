@@ -1,6 +1,6 @@
 ---
-name: review
-description: Apply the project's selected Rust engineering conventions when writing or reviewing Rust, shaping crate boundaries, or configuring Cargo, Clippy and tests.
+name: conventions
+description: Use the project's selected conventions when implementing Rust, shaping crate boundaries, or configuring Cargo, Clippy and tests.
 ---
 
 # Apply the Rust standards
