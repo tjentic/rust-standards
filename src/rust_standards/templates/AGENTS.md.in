@@ -2,7 +2,7 @@
 
 __DESCRIPTION__
 
-Rust __KIND__, edition 2024, toolchain `__CHANNEL__`. Follow the [Rust engineering standards](https://github.com/tjdevkit/rust-standards#using-the-conventions).
+Rust __KIND__, edition 2024, toolchain `__CHANNEL__`. Follow the [Rust engineering standards](https://github.com/tjentic/rust-standards#using-the-conventions).
 
 ```text
 cargo fmt --all --check

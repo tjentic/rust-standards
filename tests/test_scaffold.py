@@ -24,7 +24,7 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     assert (project / "src/lib.rs").is_file()
     assert (project / "src/main.rs").exists() is (not library)
     assert (project / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"
-    assert "https://github.com/tjdevkit/rust-standards" in (
+    assert "https://github.com/tjentic/rust-standards" in (
         project / "AGENTS.md"
     ).read_text(encoding="utf-8")
     cargo = (project / "Cargo.toml").read_text(encoding="utf-8")
