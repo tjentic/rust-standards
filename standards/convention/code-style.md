@@ -4,14 +4,40 @@ Owns naming, formatting, comments, and the lint policy above the repository's cl
 
 ## Agreed
 
-- A type does not repeat its module's name (`card::Title`, `card::Status`, `card::FinishError`); the main
-  type may equal it (`card::Card`). Import types by path, call functions through their module
-  (`service::finish_card`), and qualify a generic or clashing name (`card::Status`). Enforced by clippy
-  `module_name_repetitions = "warn"`. Source: RFC 356 (`io::Error`); the Book 7.4.
+### Type names
+
+- Name a type with the clearest noun for what it is and let its module supply the context: `session::Handle`,
+  `card::Title`, `card::FinishError`, not `session::SessionHandle`. The main type may equal its module
+  (`card::Card`). Import types by path, call functions through their module (`service::finish_card`), and
+  qualify a generic or clashing name (`card::Status`). The rule covers every item whatever its visibility.
+  Clippy `module_name_repetitions = "warn"` checks only exported items, so review checks `pub(crate)` and
+  private ones. Why: the path already names the context, and repeating it says nothing new. Source: RFC 356
+  (`io::Error`); the Book 7.4; Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29.
+- Never append a category label (`Record`, `Data`, `Model`, `Info`, `Details`, `Parts`, `Manager`, `Helper`,
+  `Util`). Add a qualifier only when two representations of one concept coexist, and let it say how they
+  differ: `session::Saved` holds a session's saved values, unchecked until restore, beside `session::Session`.
+  Why: a category label describes the kind of declaration, which the code already shows, and not the concept.
+  Source: Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29.
+- Don't add a type only to satisfy a lint or to carry arguments. First check whether the values form a concept
+  the domain already has, and use or extend that type. Why: a type made for a lint has no concept to name, so it
+  ends up named `SessionParts`. Source: Tommy, 2026-11-29.
+
+```rust
+mod session {
+    pub(crate) struct Handle { … }  // not SessionHandle: the module says "session"
+    pub(crate) struct Saved { … }   // not SessionParts or SessionRecord: says how it differs from Session
+}
+```
+
+### Other names
+
 - Names follow the API Guidelines naming chapter whole: acronyms are one word (`Uuid`); `as_` is a free borrow,
   `to_` builds a value, `into_` consumes; getters take no `get_` prefix; `iter`, `iter_mut`, `into_iter`;
   `new` is the primary constructor, `with_*` a variant, `from_*` a conversion. Source: API Guidelines C-CASE,
   C-CONV, C-GETTER, C-ITER, C-CTOR.
+
+### Lints and documentation
+
 - Clippy runs `all` and `pedantic` at warn, allowing `must_use_candidate`, `missing_errors_doc`,
   `missing_panics_doc`, `similar_names` and `too_many_lines`; warnings fail CI. Why: pedantic teaches idioms
   once its noisiest lints are off. Enforced by `cargo clippy -- -D warnings`.
