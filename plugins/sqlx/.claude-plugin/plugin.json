@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sqlx",
+  "description": "Apply the SQLx conventions to Rust storage code: pools, queries, row mapping, transactions and migrations.",
+  "author": { "name": "Tommy Seery" }
+}

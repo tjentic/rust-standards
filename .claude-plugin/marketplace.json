@@ -2,6 +2,9 @@
   "name": "tjentic-rust",
   "owner": { "name": "TJentic" },
   "plugins": [
-    { "name": "rust", "source": "./" }
+    { "name": "rust", "source": "./" },
+    { "name": "diesel", "source": "./plugins/diesel" },
+    { "name": "seaorm", "source": "./plugins/seaorm" },
+    { "name": "sqlx", "source": "./plugins/sqlx" }
   ]
 }
