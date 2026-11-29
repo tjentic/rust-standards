@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$PLUGIN_ROOT\"/hooks/bin/tj_hook -- python -I \"$PLUGIN_ROOT\"/hooks/load_markdown.py persistence migrations",
+            "commandWindows": "pythonw -I -c \"import os,runpy;runpy.run_path(os.path.join(os.environ['PLUGIN_ROOT'],'.codex-plugin','windows_command.py'),run_name='__main__')\" SessionStart 0 0"
+          }
+        ]
+      }
+    ]
+  }
+}

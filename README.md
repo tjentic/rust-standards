@@ -21,6 +21,20 @@ A reviewer can find the review criteria in each selected stack with
 | [Testing](standards/convention/testing.md) | Unit and integration test layout |
 | [Toolchain](standards/convention/toolchain.md) | Rust edition, toolchain selection, lints and CI |
 
+### Framework plugins
+
+A project selects the plugin for the persistence library it uses, alongside `rust`. Each loads its
+conventions on startup in the same way and has its own `conventions` skill.
+
+| Plugin | Library | Conventions |
+| --- | --- | --- |
+| `seaorm` | SeaORM 2 and `sea-orm-migration` | [Persistence](plugins/seaorm/standards/convention/persistence.md) · [Migrations](plugins/seaorm/standards/convention/migrations.md) |
+| `sqlx` | SQLx 0.9 and `sqlx-cli` | [Persistence](plugins/sqlx/standards/convention/persistence.md) · [Migrations](plugins/sqlx/standards/convention/migrations.md) |
+
+Install one the same way as `rust`, for example `claude plugin install seaorm@tjentic-rust --scope project`.
+A framework's conventions belong in this repository as a plugin under `plugins/<name>/`, listed in both
+marketplace files with a relative source; never in a repository of their own.
+
 ### Load the conventions in an agent session
 
 This repository publishes the `tjentic-rust` marketplace for both hosts. Trusted projects generated with `new-rust-project` declare the marketplace and select its plugin in both native project settings. Claude Code can install it with `claude plugin marketplace add tjentic/rust-standards` and `claude plugin install rust@tjentic-rust --scope project` from the project.
@@ -57,4 +71,4 @@ to choose the next Rust topic to practice.
 
 ## Updating plugin hooks
 
-Edit the shared command registrations in `hooks/hooks.json`. The generated Codex configuration and its Windows helper live together in `.codex-plugin/`. From the `plugin-tools` checkout at the revision pinned in CI, run `python bundle.py /path/to/this-plugin` and commit the generated bundle. CI checks the launcher and both native manifests against that revision.
+Edit the shared command registrations in `hooks/hooks.json`, or `plugins/<name>/hooks/hooks.json` for a framework plugin. The generated Codex configuration and its Windows helper live together in `.codex-plugin/`. From the `plugin-tools` checkout at the revision pinned in CI, run `python bundle.py /path/to/this-plugin` for the root and each `plugins/<name>`, and commit the generated bundles. CI checks the launcher and both native manifests against that revision.

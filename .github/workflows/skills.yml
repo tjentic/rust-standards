@@ -12,3 +12,23 @@ jobs:
       - uses: tjentic/plugin-template@88b314d55dbb15aebe8579df9c254c76e8e7fe57
         with:
           select: rust
+  framework-skills:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: tjentic/plugin-template
+          ref: 88b314d55dbb15aebe8579df9c254c76e8e7fe57
+          path: .plugin-template
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      # Each framework plugin's skills use its own namespace. Contributor settings live at the
+      # repository root, which the job above checks.
+      - name: Check the framework plugins' skill names
+        run: >-
+          uv run --no-dev --locked --project .plugin-template python -c
+          "import sys; from pathlib import Path; from repo_standards.skill_names import check;
+          [print(*check(Path(p), Path(p).name)) for p in sys.argv[1:]]" plugins/*/

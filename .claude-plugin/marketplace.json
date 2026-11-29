@@ -2,6 +2,8 @@
   "name": "tjentic-rust",
   "owner": { "name": "TJentic" },
   "plugins": [
-    { "name": "rust", "source": "./" }
+    { "name": "rust", "source": "./" },
+    { "name": "seaorm", "source": "./plugins/seaorm" },
+    { "name": "sqlx", "source": "./plugins/sqlx" }
   ]
 }
