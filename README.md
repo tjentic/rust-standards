@@ -70,8 +70,11 @@ toolchain selection. [Generator usage](standards/tool/new-rust-project.md)
 ## Contributing
 
 Follow the [adoption instruction](standards/instruction/adopting-conventions.md)
-when proposing a shared rule. Use the [learning path](standards/guide/learning-path.md)
-to choose the next Rust topic to practice.
+when proposing a shared rule. The [concept map](standards/guide/concepts.toml)
+lists the Rust topics to learn in teaching order, and the
+[teaching guide](standards/guide/teaching.md) says how they are taught. The
+[learning plugin](https://github.com/tjentic/learning-standards) teaches from them
+and keeps your record; `learning check standards/guide/concepts.toml` validates the map.
 
 ## Updating plugin hooks
 
