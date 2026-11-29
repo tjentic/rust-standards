@@ -17,7 +17,7 @@ A reviewer can find the review criteria in each selected stack with
 | [Dependency selection](standards/convention/dependency-selection.md) | When to take a dependency and using what it provides |
 | [Domain design](standards/convention/domain-design.md) | Values, entities and their restore, state transitions and traits |
 | [Error handling](standards/convention/error-handling.md) | Operation errors, propagation and panics |
-| [Extension traits](standards/convention/extension-traits.md) | Naming, receivers, visibility and scope of `<Type>Ext` traits |
+| [Extension traits](standards/convention/extension-traits.md) | Writing `<Type>Ext` traits with `extend`'s `#[ext]`: naming, receivers, visibility and scope |
 | [Persistence](standards/convention/persistence.md) | Transactions, migrations, storage errors and real-engine tests |
 | [Project layout](standards/convention/project-layout.md) | Crates, modules, visibility and wiring |
 | [Testing](standards/convention/testing.md) | Unit and integration test layout |

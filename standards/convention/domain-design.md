@@ -81,7 +81,7 @@ impl Session {
      string that is a commit): a domain newtype owning that meaning (`publication.revision()`,
      `Commit::parse(text)`), never an extension method, which would offer it on every `Path` or `String`.
   3. Behaviour true of every value of a foreign type (`Path`, `SystemTime`): a method on an extension trait
-     (`path.stamp()`, `time.is_recent(now, window)`), written as the
+     (`path.stamp()`, `time.is_recent(now, window)`), written with `extend`'s `#[ext]` as the
      [extension traits convention](extension-traits.md) describes.
 
   A free function remains only for work with no single receiver, such as a network request built from
@@ -99,8 +99,8 @@ impl Publication {
     pub(crate) fn revision(&self) -> Option<String> { … }
 }
 
-trait PathExt { fn stamp(&self); }                                           // 3: any Path
-impl PathExt for Path { fn stamp(&self) { … } }
+#[ext(name = PathExt)]                                                       // 3: any Path
+impl Path { fn stamp(&self) { … } }
 ```
 - A port trait exists only for an external boundary (storage, terminal, network) or several real
   implementations, never only to mock. Values such as the current time are read at the entry point and

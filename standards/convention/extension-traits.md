@@ -1,17 +1,24 @@
 # Rust extension traits
 
-Owns how an extension trait is written: its name, receiver, methods, visibility and scope. [Domain design](domain-design.md#shared-behaviour)
-owns when behaviour belongs on one.
+Owns how an extension trait is written: its form, name, receiver, methods, visibility and scope.
+[Domain design](domain-design.md#shared-behaviour) owns when behaviour belongs on one.
 
 ## Agreed
 
-- Name the trait `<Type>Ext` for the foreign type it extends (`PathExt`, `RowExt`, `DateTimeExt`), with one per
-  foreign type per module. Why: the name says which type gains the methods, as in std and the ecosystem.
-  Source: RFC 445; std `std::os::unix::ffi::OsStrExt`, `std::os::unix::fs::PermissionsExt`; `itertools::Itertools`;
-  `futures::StreamExt`; Tommy, 2026-11-29.
-- Implement it on the borrowed form (`str`, `Path`, `[T]`, `Row<'_>`), so owned values (`String`, `PathBuf`,
-  `Vec<T>`) reach it through auto-deref. Use a generic blanket impl (`impl<T: AsRef<Path> + ?Sized>`) only when
-  callers pass several types. Why: one impl serves both forms. Source: std implements `OsStrExt` on `OsStr`.
+- Write a crate-private extension of one type as an `impl` block under the `extend` crate's
+  `#[ext(name = <Type>Ext)]`. The macro generates the trait and its impl, so each method and its
+  documentation are written once. Hand-write the trait and impl only where `#[ext]` cannot express it: an
+  exported trait, one trait implemented for several types, a blanket impl over a bound
+  (`impl<T: Stream + ?Sized> StreamExt for T`) or a sealed trait. Why: a hand-written trait states every
+  signature twice, in the trait and in the impl, and the two must change together. Source: `extend` docs;
+  Tommy, 2026-11-29.
+- Always pass `name`, as `<Type>Ext` for the foreign type it extends (`PathExt`, `RowExt`, `DateTimeExt`),
+  with one per foreign type per module. Without it the macro derives a name from the type and its parameters
+  (`DateTimeUtcExt` for `DateTime<Utc>`) that appears nowhere for a caller to import or a reader to find.
+  Source: RFC 445; std `std::os::unix::ffi::OsStrExt`; `futures::StreamExt`; Tommy, 2026-11-29.
+- Extend the borrowed form (`impl str`, `impl Path`, `impl<T> [T]`, `impl Row<'_>`), so owned values
+  (`String`, `PathBuf`, `Vec<T>`) reach it through auto-deref. Why: one impl serves both forms. Source: std
+  implements `OsStrExt` on `OsStr`.
 - Methods take `&self`. No associated constructors such as `DateTime::from_stored(text)`. A conversion into a
   type is a method on the source value (`row.time("started_at")`) or the library's own trait (`FromStr`,
   `FromSql`, `Deserialize`). Why: a constructor on the type's path reads as the library's API and hides where
@@ -19,11 +26,12 @@ owns when behaviour belongs on one.
 - Never reuse a name the type has or is likely to get. Inherent methods win method resolution, so an upstream
   addition with the same name silently bypasses the extension. Name the crate's meaning (`stamp`, not
   `to_rfc3339`). Source: the Reference, method-call expressions.
-- Declare the trait private in the module whose code calls it; its child modules see private items. Once a
-  module outside that tree needs it, move it to the module that owns the concept as `pub(crate)`. An exported
-  extension trait is sealed. Callers import it by name (`use crate::sqlite::RowExt;`), never through a glob or
-  a prelude. Why: a reader can trace each method to its import, and sealing keeps the trait free to grow.
-  Source: API Guidelines C-SEALED; [project layout](project-layout.md) on glob imports; Tommy, 2026-11-29.
+- Leave the block private in the module whose code calls it; its child modules see private items. Once a
+  module outside that tree needs it, move it to the module that owns the concept as `pub(crate) impl`. An
+  exported extension trait is hand-written and sealed. Callers import it by name (`use crate::sqlite::RowExt;`),
+  never through a glob or a prelude. Why: a reader can trace each method to its import, and sealing keeps the
+  trait free to grow. Source: API Guidelines C-SEALED; [project layout](project-layout.md) on glob imports;
+  Tommy, 2026-11-29.
 - Add only behaviour true of every value of the type in that scope. Every row of the workflow database stores
   times as RFC 3339 text, so `RowExt::time` holds for all of them. When only some values carry the meaning,
   use a domain newtype (domain design, "Behaviour has a receiver", case 2). Why: every value in scope gets the
@@ -34,23 +42,25 @@ owns when behaviour belongs on one.
 From TJentic's listener, `src/sqlite.rs`:
 
 ```rust
-trait DateTimeExt {
-    fn stamp(&self) -> String;
-}
+use extend::ext;
 
-impl DateTimeExt for DateTime<Utc> {
+/// Timestamps as the workflow database stores them.
+#[ext(name = DateTimeExt)]
+impl DateTime<Utc> {
+    /// The stored text.
     fn stamp(&self) -> String {
         self.to_rfc3339_opts(SecondsFormat::AutoSi, true)
     }
 }
 
-trait RowExt {
-    fn column<T: FromSql>(&self, name: &str) -> Result<T, ReadError>;
-    fn time(&self, name: &'static str) -> Result<DateTime<Utc>, ReadError>;
+/// Typed reads of a workflow database row.
+#[ext(name = RowExt)]
+impl Row<'_> {
+    fn column<T: FromSql>(&self, name: &str) -> Result<T, ReadError> { … }
+    fn time(&self, name: &'static str) -> Result<DateTime<Utc>, ReadError> { … }
 }
 
-impl RowExt for Row<'_> { … }
-
-// call sites: row.time("started_at")?   session.started_at().stamp()
-// not:        time("started_at", &column::<String>(row, "started_at")?)?   stamp(session.started_at())
+// child module:  use super::RowExt;
+// call sites:    row.time("started_at")?   session.started_at().stamp()
+// not:           time("started_at", &column::<String>(row, "started_at")?)?   stamp(session.started_at())
 ```
