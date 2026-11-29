@@ -11,7 +11,7 @@ src/
   main.rs         # thin entry point: reads input and the clock, wires adapters, calls the domain
   domain.rs
   domain/
-    id.rs         # Id<T>
+    id.rs         # Id<T>, for IDs the store assigns
     card.rs       # an area's model: Card, Title, Status, CardEvent
     card/
       ports.rs    # traits the area's use cases need

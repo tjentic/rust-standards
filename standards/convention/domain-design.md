@@ -20,10 +20,14 @@ Owns how values, newtypes, entities, enums and state transitions are modelled, a
 
 ### Entities
 
-- Entity IDs share one generic `Id<T>`: a `u64` plus `PhantomData<fn() -> T>`, with `Debug`, `Clone`,
-  `Copy`, `PartialEq`, `Eq` and `Hash` implemented by hand, since derive would bound `T`. An entity holds
-  `Id<Self>`. Why: one definition, and IDs of different entities cannot be swapped. Source: `la_arena::Idx`,
-  the Rustonomicon's `PhantomData` table.
+- An entity's ID is typed by the entity, so IDs of different entities cannot be swapped. A UUID assigned
+  before the store sees the entity is `newtype_uuid::TypedUuid<Self>`: the entity implements
+  `TypedUuidKind`, and the ID parses with `FromStr` and converts through `GenericUuid`. A number the store
+  assigns is one generic `Id<T>`: a `u64` plus `PhantomData<fn() -> T>`, with `Debug`, `Clone`, `Copy`,
+  `PartialEq`, `Eq` and `Hash` implemented by hand, since derive would bound `T`. No maintained crate
+  provides typed integer IDs: `phantom_newtype` has had no release since 2019. Why: one definition for each
+  form of ID, taken from a maintained crate where one exists. Source: `newtype-uuid` docs; `la_arena::Idx`;
+  the Rustonomicon's `PhantomData` table; Tommy, 2026-11-29.
 - An entity has private fields and an `id()` getter. It does not implement `PartialEq`; compare
   `a.id() == b.id()`. Why: structural equality calls two states of one entity different. Source: std
   `PartialEq` docs (books equal by ISBN), C-STRUCT-PRIVATE.
@@ -58,7 +62,7 @@ impl Session {
 
 - The root owns its children by value in private fields and exposes them read-only (`&[T]` or an iterator).
   Every change that can break an invariant is a `&mut self -> Result` method on the root. Other aggregates
-  are held as `Id<T>`; no `Rc` or `RefCell` inside. Why: only the root can enforce a rule spanning its
+  are held by their ID (`Id<T>` or `TypedUuid<T>`); no `Rc` or `RefCell` inside. Why: only the root can enforce a rule spanning its
   children. Source: the Book 18.1 (`AveragedCollection`) and 15.6.
 
 ### State
