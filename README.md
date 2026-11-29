@@ -23,11 +23,13 @@ A reviewer can find the review criteria in each selected stack with
 
 ### Framework plugins
 
-A project selects the plugin for the persistence library it uses, alongside `rust`. Each loads its
+A project selects the plugin for the persistence library it uses, alongside `rust`. Diesel is the most
+widely used Rust ORM and is synchronous; SeaORM is async; SQLx is a query library without an ORM. Each loads its
 conventions on startup in the same way and has its own `conventions` skill.
 
 | Plugin | Library | Conventions |
 | --- | --- | --- |
+| `diesel` | Diesel 2.4 and `diesel_migrations` | [Persistence](plugins/diesel/standards/convention/persistence.md) · [Migrations](plugins/diesel/standards/convention/migrations.md) |
 | `seaorm` | SeaORM 2 and `sea-orm-migration` | [Persistence](plugins/seaorm/standards/convention/persistence.md) · [Migrations](plugins/seaorm/standards/convention/migrations.md) |
 | `sqlx` | SQLx 0.9 and `sqlx-cli` | [Persistence](plugins/sqlx/standards/convention/persistence.md) · [Migrations](plugins/sqlx/standards/convention/migrations.md) |
 

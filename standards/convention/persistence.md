@@ -13,8 +13,8 @@ pub enum SaveError {
 // The adapter classifies its library's error; the domain never sees a driver type.
 ```
 
-Each project chooses its persistence library. The `seaorm` and `sqlx` plugins in this marketplace hold the
-rules for those libraries. Use the project layout for adapter and row types and
+Each project chooses its persistence library. The `diesel`, `seaorm` and `sqlx` plugins in this marketplace
+hold the rules for those libraries. Use the project layout for adapter and row types and
 the error-handling convention for errors. [Project layout](project-layout.md) · [Error handling](error-handling.md)
 
 ## Transactions
