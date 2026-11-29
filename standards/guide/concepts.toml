@@ -1,0 +1,317 @@
+# rust-standards: standards/guide/concepts.toml
+# Concepts in teaching order. Every concept's prerequisites come earlier in the file.
+subject = "rust"
+teaching = "standards/guide/teaching.md"   # how Rust is taught: bridges from C++ and C#, compiler messages first
+references = [
+  "The Rust Programming Language (the Book)",
+  "Rust API Guidelines",
+  "Effective Rust",
+  "Rust for Rustaceans",
+  "rustc --explain and the Clippy lint index",
+]
+
+[areas]
+ownership = "Ownership, borrowing and lifetimes"
+types = "Structs, enums and pattern matching"
+errors = "Errors with Result, Option and ?"
+traits = "Traits and generics"
+modules = "Modules, crates and Cargo workspaces"
+testing = "Unit and integration tests"
+tooling = "Cargo, rustfmt, Clippy, rust-analyzer and a debugger"
+
+[[concept]]
+id = "cargo-basics"
+title = "Build, run, check and test a package with Cargo"
+area = "tooling"
+requires = []
+approach = "Run each command in the learner's own project and show its output. Contrast with CMake plus a separate package manager, and with `dotnet build`, `run` and `test`. Point out that `cargo check` has no cheap C++ equivalent."
+checks = [
+  { id = "commands", text = "Says what cargo check, build, run and test each do" },
+  { id = "lockfile", text = "Distinguishes Cargo.toml (what is declared) from Cargo.lock (what was resolved)" },
+]
+questions = ["You only want to know whether your edit compiles. Which cargo command do you run, and why that one?"]
+
+[[concept]]
+id = "bindings"
+title = "Bindings: let, mut and shadowing"
+area = "ownership"
+requires = []
+approach = "Start from the compile error for assigning twice to an immutable binding (E0384), then show shadowing. Contrast with C++ and C#, where variables are mutable unless declared `const` or `readonly`."
+checks = [
+  { id = "immutable-default", text = "Bindings are immutable unless declared mut" },
+  { id = "shadowing", text = "Shadowing makes a new binding, which may have a new type; mut changes the same one" },
+]
+questions = ["`let x = 5; let x = x.to_string();` compiles. Why, when `x` was not declared mut?"]
+
+[[concept]]
+id = "diagnostics"
+title = "Read a compiler error and rustc --explain"
+area = "tooling"
+requires = ["cargo-basics"]
+approach = "Use an error from the learner's own project. Read the error code, the primary span and the help lines in that order, then run `rustc --explain`. Treat reading errors as a skill to practise with every later concept, not as reference material."
+checks = [
+  { id = "parts", text = "Finds the error code, primary span and the help or note lines" },
+  { id = "explain", text = "Uses rustc --explain <code> to read the long explanation" },
+]
+questions = ["Paste a real error from your project. Walk me through what each part of it tells you."]
+
+[[concept]]
+id = "move"
+title = "Move semantics and Copy types"
+area = "ownership"
+requires = ["bindings"]
+approach = "Show E0382 from the learner's own code first, then `rustc --explain E0382`. Contrast with C++ `std::move`, where the moved-from object stays usable."
+checks = [
+  { id = "move-invalidates", text = "Assigning or passing a non-Copy value moves it; the old binding is unusable (E0382)" },
+  { id = "copy", text = "Copy types such as integers and bool are duplicated instead of moved" },
+  { id = "cpp-contrast", text = "Unlike C++ std::move, the compiler enforces the move" },
+]
+questions = [
+  "`let a = String::from(\"hi\"); let b = a; println!(\"{a}\");` Does it compile? What changes if both are u32?",
+]
+
+[[concept]]
+id = "drop"
+title = "One owner, dropped at the end of its scope"
+area = "ownership"
+requires = ["move"]
+approach = "Add a `Drop` impl that prints, and show when it runs at the end of the scope and what happens after a move. Compare with C++ destructors and RAII, and with C# `IDisposable` and `using`, where disposal is something the caller must remember."
+checks = [
+  { id = "single-owner", text = "Each value has exactly one owner at a time" },
+  { id = "scope-drop", text = "The value is dropped when its owner goes out of scope, freeing its resources (RAII)" },
+]
+questions = ["A function takes a String by value and returns nothing. When is the String freed?"]
+
+[[concept]]
+id = "borrowing"
+title = "Shared and exclusive references"
+area = "ownership"
+requires = ["drop"]
+approach = "Let the compiler reject a push while a reference is held (E0502) before stating the rule. Compare with C++ iterator invalidation, which compiles and crashes."
+checks = [
+  { id = "rule", text = "Any number of &T, or exactly one &mut T, at a time" },
+  { id = "no-dangling", text = "A reference cannot outlive the value it points to" },
+  { id = "why", text = "Explains that the rule prevents data races and iterator invalidation" },
+]
+questions = ["Why can't you push to a Vec while holding a reference to its first element?"]
+
+[[concept]]
+id = "clone"
+title = "Clone as an explicit copy"
+area = "ownership"
+requires = ["move", "borrowing"]
+approach = "Start from a use-after-move error the learner caused and show both fixes side by side, a borrow and a `clone`. Contrast with C++ copy construction, which copies implicitly and silently."
+checks = [
+  { id = "explicit", text = "clone() makes an independent copy that you ask for explicitly; it can be expensive" },
+  { id = "when", text = "Says when borrowing is the better fix for a move error than cloning" },
+]
+questions = ["The compiler says 'value used after move'. Give two fixes and when you'd pick each."]
+
+[[concept]]
+id = "strings"
+title = "String and &str"
+area = "ownership"
+requires = ["borrowing"]
+approach = "Show `&str` as a pointer and a length with `as_ptr` or a debugger. Compare with `std::string_view`, which can dangle silently, and with C# `string`, which is immutable and garbage collected. Let the compiler reject returning a `&str` to a local `String`."
+checks = [
+  { id = "owned-vs-view", text = "String owns its heap buffer; &str is a borrowed view of UTF-8 bytes" },
+  { id = "param", text = "Takes &str as a parameter when the function only reads" },
+]
+questions = ["Should `fn greet(name: ...)` take String or &str? Why? Compare C++ std::string_view."]
+
+[[concept]]
+id = "structs"
+title = "Structs, impl blocks and self receivers"
+area = "types"
+requires = ["borrowing"]
+approach = "Write a small struct with `new`, a `&self` getter and a `&mut self` setter, then call the setter through a shared reference to meet E0596. Compare with C++ `const` methods and C# classes."
+checks = [
+  { id = "receivers", text = "Chooses between self, &self and &mut self by what the method does to the value" },
+  { id = "associated", text = "An associated function without self, such as new, is called with Type::" },
+]
+questions = ["A method closes a file handle and the value must not be used afterwards. Which receiver, and why?"]
+
+[[concept]]
+id = "modules"
+title = "Modules, paths and pub"
+area = "modules"
+requires = ["structs"]
+approach = "Draw the module tree of the learner's crate, then trigger the privacy error (E0603 or E0616). Contrast with C++ headers and `#include`, and with C# namespaces and assemblies, where `internal` is the usual default."
+checks = [
+  { id = "private-default", text = "Items are private to their module unless marked pub" },
+  { id = "files", text = "Maps mod declarations to files" },
+]
+questions = ["A struct is pub but its fields are not. What can another module do with it?"]
+
+[[concept]]
+id = "unit-tests"
+title = "Unit tests with #[test]"
+area = "testing"
+requires = ["cargo-basics", "modules"]
+approach = "Write one test with the learner, run `cargo test`, then make it fail and read the output. Compare with xUnit, Catch2 and GoogleTest: there is no framework to install, and the tests sit beside the code."
+checks = [
+  { id = "shape", text = "Writes a #[cfg(test)] mod tests with #[test] functions and assert_eq!" },
+  { id = "private-access", text = "Unit tests in the same file can test private items" },
+]
+questions = ["Write a test for a function that doubles a number. Where does it go in the file?"]
+
+[[concept]]
+id = "enums"
+title = "Enums that carry data"
+area = "types"
+requires = ["structs"]
+approach = "Model something the learner already models in C# or C++, a class hierarchy or a tag plus a union, then show the enum version. Contrast with C++ `std::variant`, which needs `std::visit`."
+checks = [
+  { id = "variants-data", text = "Each variant can carry its own fields" },
+  { id = "closed-set", text = "Models a closed set of states, unlike a C++ enum, which carries only a tag" },
+]
+questions = ["Model a shape that is either a circle with a radius or a rectangle with width and height."]
+
+[[concept]]
+id = "match"
+title = "match, patterns, if let and let else"
+area = "types"
+requires = ["enums"]
+approach = "Add a variant to the learner's enum and let the compiler list every `match` that stops compiling (E0004) before explaining exhaustiveness."
+checks = [
+  { id = "exhaustive", text = "match must cover every variant; the compiler checks it" },
+  { id = "bind", text = "Patterns bind the variant's fields" },
+  { id = "if-let", text = "Uses if let or let else when only one variant matters" },
+]
+questions = ["You add a Triangle variant to Shape. What happens to every match on Shape, and why is that useful?"]
+
+[[concept]]
+id = "option"
+title = "Option instead of null"
+area = "errors"
+requires = ["match"]
+approach = "Show a null dereference the learner knows from C# or C++, then the same code that cannot compile in Rust. Compare with `std::optional` and C# nullable reference types, which the caller may ignore."
+checks = [
+  { id = "absence", text = "Option<T> makes absence part of the type, so the caller must handle None" },
+  { id = "combinators", text = "Uses a combinator such as map or unwrap_or instead of matching by hand" },
+]
+questions = ["Vec::first returns Option<&T>. Why not just &T?"]
+
+[[concept]]
+id = "vec-iteration"
+title = "Vec and iterating by value, & and &mut"
+area = "ownership"
+requires = ["borrowing", "option"]
+approach = "Write the three loops side by side and ask what each leaves of the vector. Show the E0382 error for using `v` after `for x in v`. Compare with C++ range-for by value, by reference and by `const` reference."
+checks = [
+  { id = "three-forms", text = "for x in v consumes it; &v borrows each item; &mut v allows changing them" },
+  { id = "after", text = "Says whether v is still usable after each form" },
+]
+questions = ["After `for s in names { ... }` with names: Vec<String>, can you use names? What would you write instead?"]
+
+[[concept]]
+id = "result"
+title = "Result for recoverable failure"
+area = "errors"
+requires = ["option"]
+approach = "Rewrite a function that returns -1 or throws, in C# or C++, into one that returns `Result`. Contrast with exceptions: the failure is in the signature, so the caller cannot miss it."
+checks = [
+  { id = "ok-err", text = "Result<T, E> holds a success value or an error, and the caller must handle both" },
+  { id = "vs-option", text = "Picks Result over Option when the caller needs to know why it failed" },
+]
+questions = ["Parsing a port number from text can fail. Option<u16> or Result<u16, E>? Why?"]
+
+[[concept]]
+id = "question-mark"
+title = "Propagating errors with ?"
+area = "errors"
+requires = ["result"]
+approach = "Show a nest of `match` on `Result`, then replace it with `?`. Show `?` inside a `main` that returns `()` failing (E0277). Compare with exception propagation, which is invisible at the call site."
+checks = [
+  { id = "early-return", text = "? returns the error early, or unwraps the success value" },
+  { id = "signature", text = "Only works in a function whose return type can hold that error" },
+  { id = "from", text = "Converts the error through From" },
+]
+questions = ["Why does `?` fail to compile inside a main that returns ()?"]
+
+[[concept]]
+id = "panics"
+title = "Panic or Result"
+area = "errors"
+requires = ["result"]
+approach = "Use the house error-handling convention: a panic is for a bug, a `Result` for anything a correct program can meet, and `expect` carries the reason. Compare with C++ `assert` and `abort`, and with C# exceptions used for both."
+checks = [
+  { id = "panic-for-bugs", text = "Panics only for a state a correct program cannot reach; returns Result for anything a correct program can meet" },
+  { id = "expect", text = "Writes expect with the reason it cannot fail instead of unwrap" },
+]
+questions = ["A config file may be missing. Panic or Result? And an index the code has just bounds-checked?"]
+
+[[concept]]
+id = "newtypes"
+title = "Newtypes that enforce an invariant"
+area = "types"
+requires = ["structs", "modules", "result"]
+approach = "Use the house domain-design convention. Start from a function that takes a raw `String` and validates it again, then introduce the newtype. Compare with C# value objects and C++ strong typedefs."
+checks = [
+  { id = "private-field", text = "The field is private, so the only way in is the constructor" },
+  { id = "fallible-new", text = "new returns Result, so an invalid value can never exist" },
+  { id = "parse-dont-validate", text = "Callers receive the checked type instead of re-validating a raw value" },
+]
+questions = ["Why give Email a private String field and `fn new(s) -> Result<Email, EmailError>` instead of checking strings where they are used?"]
+
+[[concept]]
+id = "traits"
+title = "Define and implement a trait"
+area = "traits"
+requires = ["structs"]
+approach = "Implement `Display` for the learner's type, then compare with an abstract base class: the trait is implemented in a separate block, even for a type the learner does not own. Compare with C# interfaces, which are the closest match."
+checks = [
+  { id = "contract", text = "A trait declares behaviour that types implement" },
+  { id = "default-method", text = "A trait can provide a default method body" },
+  { id = "cpp-contrast", text = "Compares with a C++ abstract base class: implemented outside the type, no inheritance of data" },
+]
+questions = ["How is implementing Display for your type different from overriding a virtual function in C++?"]
+
+[[concept]]
+id = "derive"
+title = "Derive the common traits"
+area = "traits"
+requires = ["traits", "clone"]
+approach = "Remove a trait from one field's type and read the error that `derive` produces. Compare with C# records, which generate equality, and with C++ `= default` comparisons."
+checks = [
+  { id = "what", text = "derive generates the implementation of Debug, Clone, PartialEq and similar traits" },
+  { id = "why-value-types", text = "Value types derive them because other crates cannot add them later" },
+]
+questions = ["Your struct derives PartialEq but one field's type doesn't implement it. What happens?"]
+
+[[concept]]
+id = "generics"
+title = "Generic functions and trait bounds"
+area = "traits"
+requires = ["traits"]
+approach = "Remove the bound and read the error. Compare with C++ templates, which fail only when instantiated, and with C# `where T :` constraints."
+checks = [
+  { id = "bound", text = "A bound such as T: Display limits T to types that implement Display" },
+  { id = "monomorph", text = "Generics are compiled per concrete type, like C++ templates, but checked against the bound up front" },
+]
+questions = ["`fn largest<T>(xs: &[T]) -> &T` fails to compile when it compares items. What is missing, and why does Rust require it?"]
+
+[[concept]]
+id = "error-enums"
+title = "Error enums with thiserror"
+area = "errors"
+requires = ["question-mark", "enums", "derive"]
+approach = "Open a real error enum in the learner's code or the house error-handling convention. Follow one failure from the operation that produced it up to the binary, where `anyhow` appears."
+checks = [
+  { id = "per-operation", text = "Each fallible operation has an enum listing only the failures it can produce" },
+  { id = "source", text = "Wraps a lower error in a variant naming what failed, keeping it as the source" },
+  { id = "anyhow-edge", text = "anyhow appears only at the binary's top level" },
+]
+questions = ["Why does the house style give each operation its own error enum instead of one crate-wide Error?"]
+
+[[concept]]
+id = "lifetimes"
+title = "Lifetime annotations and elision"
+area = "ownership"
+requires = ["strings", "structs"]
+approach = "Start with `longest` failing to compile (E0106) and read `rustc --explain E0106`. Compare with C++ references that dangle silently. Delay writing `'a` until the learner can say what the error protects against."
+checks = [
+  { id = "relation", text = "An annotation states how the lifetimes of references relate; it doesn't change how long anything lives" },
+  { id = "elision", text = "States when elision lets you omit them, such as one input reference or &self" },
+]
+questions = ["Why does `fn longest(a: &str, b: &str) -> &str` need an annotation when `fn first(s: &str) -> &str` does not?"]
