@@ -1,5 +1,4 @@
 import json
-import re
 import tomllib
 from pathlib import Path
 
@@ -67,14 +66,19 @@ def test_preview_and_existing_project(
     assert list(project.iterdir()) == []
 
 
-def test_skill_indexes_each_canonical_convention() -> None:
+def test_startup_delivers_every_convention_skill() -> None:
     root = Path(__file__).resolve().parents[1]
-    conventions = root / "standards/convention"
-    skill = root / "skills/conventions/SKILL.md"
-    targets = re.findall(r"\]\(([^)\s]+)\)", skill.read_text(encoding="utf-8"))
-    paths = {(skill.parent / target).resolve() for target in targets}
-    assert all(path.exists() for path in paths)
-    assert {path for path in paths if path.is_relative_to(conventions)} == set(
-        conventions.glob("*.md")
-    )
-    assert (conventions / "domain-design.md").is_file()
+    loader = "${CLAUDE_PLUGIN_ROOT}/hooks/load_markdown.py"
+    # Tool and maintainer skills load when invoked. Every other skill is a convention.
+    on_request = {"new-project", "adopting-conventions"}
+    for plugin in (root, *sorted((root / "plugins").iterdir())):
+        skills = {path.parent.name for path in plugin.glob("skills/*/SKILL.md")}
+        assert skills, plugin
+        manifest = json.loads((plugin / "hooks/hooks.json").read_text("utf-8"))
+        delivered: list[str] = []
+        for group in manifest["hooks"]["SessionStart"]:
+            for handler in group["hooks"]:
+                delivered.extend(handler["args"][handler["args"].index(loader) + 1 :])
+        assert sorted(delivered) == sorted(skills - on_request), plugin
+        assert not (plugin / "standards/convention").exists()
+    assert (root / "skills/domain-design/SKILL.md").is_file()

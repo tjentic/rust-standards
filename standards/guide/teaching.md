@@ -41,10 +41,10 @@ Teach inside a small CLI the learner is building, not in isolated snippets. Each
 
 The learner's projects follow these conventions. Teach to them rather than to the general ecosystem where they differ, and cite the page:
 
-- [Error handling](../convention/error-handling.md) for `Result`, `?`, `thiserror`, where `anyhow` appears and when a panic is acceptable.
-- [Domain design](../convention/domain-design.md) for newtypes that enforce an invariant.
-- [Code style](../convention/code-style.md) for naming and formatting.
-- [Testing](../convention/testing.md) for where tests live.
+- [Error handling](../../skills/error-handling/SKILL.md) for `Result`, `?`, `thiserror`, where `anyhow` appears and when a panic is acceptable.
+- [Domain design](../../skills/domain-design/SKILL.md) for newtypes that enforce an invariant.
+- [Code style](../../skills/code-style/SKILL.md) for naming and formatting.
+- [Testing](../../skills/testing/SKILL.md) for where tests live.
 
 ## Common misconceptions
 
