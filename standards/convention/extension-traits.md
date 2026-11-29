@@ -5,16 +5,17 @@ Owns how an extension trait is written: its form, name, receiver, methods, visib
 
 ## Agreed
 
-- Write a crate-private extension of one type as an `impl` block under the `extend` crate's
-  `#[ext(name = <Type>Ext)]`. The macro generates the trait and its impl, so each method and its
+- Write a crate-private extension of one type as an `impl` block under the `easy-ext` crate's
+  `#[ext(<Type>Ext)]`. The macro generates the trait and its impl, so each method and its
   documentation are written once. Hand-write the trait and impl only where `#[ext]` cannot express it: an
   exported trait, one trait implemented for several types, a blanket impl over a bound
   (`impl<T: Stream + ?Sized> StreamExt for T`) or a sealed trait. Why: a hand-written trait states every
-  signature twice, in the trait and in the impl, and the two must change together. Source: `extend` docs;
-  Tommy, 2026-11-29.
-- Always pass `name`, as `<Type>Ext` for the foreign type it extends (`PathExt`, `RowExt`, `DateTimeExt`),
-  with one per foreign type per module. Without it the macro derives a name from the type and its parameters
-  (`DateTimeUtcExt` for `DateTime<Utc>`) that appears nowhere for a caller to import or a reader to find.
+  signature twice, in the trait and in the impl, and the two must change together. `easy-ext` is maintained
+  and has no runtime dependencies; `extend`, the older alternative, has had no release since 2023. Source:
+  `easy-ext` docs; Tommy, 2026-11-29.
+- Always name the trait, as `<Type>Ext` for the foreign type it extends (`PathExt`, `RowExt`, `DateTimeExt`),
+  with one per foreign type per module. Without a name the macro generates one that appears nowhere in the
+  source, so no other module can import the trait and no reader can find it.
   Source: RFC 445; std `std::os::unix::ffi::OsStrExt`; `futures::StreamExt`; Tommy, 2026-11-29.
 - Extend the borrowed form (`impl str`, `impl Path`, `impl<T> [T]`, `impl Row<'_>`), so owned values
   (`String`, `PathBuf`, `Vec<T>`) reach it through auto-deref. Why: one impl serves both forms. Source: std
@@ -42,10 +43,10 @@ Owns how an extension trait is written: its form, name, receiver, methods, visib
 From TJentic's listener, `src/sqlite.rs`:
 
 ```rust
-use extend::ext;
+use easy_ext::ext;
 
 /// Timestamps as the workflow database stores them.
-#[ext(name = DateTimeExt)]
+#[ext(DateTimeExt)]
 impl DateTime<Utc> {
     /// The stored text.
     fn stamp(&self) -> String {
@@ -54,7 +55,7 @@ impl DateTime<Utc> {
 }
 
 /// Typed reads of a workflow database row.
-#[ext(name = RowExt)]
+#[ext(RowExt)]
 impl Row<'_> {
     fn column<T: FromSql>(&self, name: &str) -> Result<T, ReadError> { … }
     fn time(&self, name: &'static str) -> Result<DateTime<Utc>, ReadError> { … }

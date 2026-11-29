@@ -2,17 +2,22 @@
 
 Owns when to take a dependency and how to use what a dependency already provides. It is not a catalogue: each
 project chooses its crates, as the [adoption instruction](../instruction/adopting-conventions.md) keeps them,
-except where a convention adopts one for every project (`extend` in [extension traits](extension-traits.md)).
+except where a convention adopts one for every project (`easy-ext` in [extension traits](extension-traits.md)).
 
 ## Agreed
 
 ### Taking a dependency
 
 - Don't reinvent what a tried and tested crate already does the way the project needs: parsing, encoding,
-  time, error types, command-line arguments, or a macro that removes boilerplate (`thiserror`, `extend`).
+  time, error types, command-line arguments, or a macro that removes boilerplate (`thiserror`, `easy-ext`).
   Write it yourself only when no crate does the job that way. A dependency is not a cost to minimise;
-  reinvented code is. When several crates fit, choose the one the ecosystem treats as canonical. Why: the
-  crate is tested by everyone who uses it, and the project keeps only its own logic. Source: Tommy, 2026-11-29.
+  reinvented code is. Why: the crate is tested by everyone who uses it, and the project keeps only its own
+  logic. Source: Tommy, 2026-11-29.
+- Survey the candidates on crates.io before choosing; never take the first crate found. Choose the one that is
+  actively maintained, with a recent release and recent commits, and among those the one with the most direct
+  dependents (`reverse_dependencies`, not downloads, which transitive pulls inflate). Why: the first crate found
+  for extension traits, `extend`, had had no release since 2023, while `easy-ext` was maintained and more
+  widely depended on among maintained options. Source: Tommy, 2026-11-29.
 - Consume an external implementation as a managed Cargo dependency. Prefer a published release; when unreleased
   code is needed, pin the Git source to a full commit (`rev = "<40-character hash>"`). Fork when upstream changes
   are necessary; copying or nesting a repository, vendoring its source or using a submodule needs a concrete
@@ -44,7 +49,7 @@ mixing the two would misorder rows. The listener therefore keeps chrono's own RF
 /// Timestamps as the workflow database stores them: RFC 3339 UTC text ending in `Z`, which Python
 /// reads too. Queries order these columns as text, so every writer uses this one format.
 /// rusqlite's `chrono` feature is not used: its `ToSql` writes `YYYY-MM-DD HH:MM:SS.f+00:00`.
-#[ext(name = DateTimeExt)]
+#[ext(DateTimeExt)]
 impl DateTime<Utc> {
     fn stamp(&self) -> String { … }
 }
