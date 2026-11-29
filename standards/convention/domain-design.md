@@ -27,6 +27,32 @@ Owns how values, newtypes, entities, enums and state transitions are modelled, a
 - An entity has private fields and an `id()` getter. It does not implement `PartialEq`; compare
   `a.id() == b.id()`. Why: structural equality calls two states of one entity different. Source: std
   `PartialEq` docs (books equal by ISBN), C-STRUCT-PRIVATE.
+- An adapter rebuilds an entity from storage through `Type::restore(..) -> Result<Self, XError>`, which runs
+  the same checks as the live operations by calling them. A launch's `restore` binds its stored session
+  through `bind`, the method live code uses, so the host check has one source of truth. An entity with no
+  invariant to check returns `Self`. `restore` takes its values positionally up to clippy's
+  `too_many_arguments` limit of 7 (`Wait::restore(item, issue, candidate, generation, progress)`). Beyond
+  that it takes one input struct named by the [type names rule](code-style.md#type-names): the module
+  supplies the noun and a qualifier names the difference, such as `session::Saved` for a session's saved
+  values, unchecked until restore. Never `Parts` or `Record`. Why: stored data was written by older code or
+  another process, so it gets the live checks, and a second copy of them would drift. Source: TJentic
+  listener `Wait::restore`; Tommy, 2026-11-29.
+
+```rust
+impl Launch {
+    pub(crate) fn restore(id: LaunchId, …, session: Option<Handle>) -> Result<Self, BindError> {
+        let mut launch = Self { id, …, session: None };
+        if let Some(session) = session {
+            launch.bind(session)?;                            // the live check, not a copy
+        }
+        Ok(launch)
+    }
+}
+
+impl Session {
+    pub(crate) fn restore(saved: Saved) -> Result<Self, LinkedTwice> { … } // more than 7 values
+}
+```
 
 ### Aggregates
 
@@ -55,8 +81,8 @@ Owns how values, newtypes, entities, enums and state transitions are modelled, a
      string that is a commit): a domain newtype owning that meaning (`publication.revision()`,
      `Commit::parse(text)`), never an extension method, which would offer it on every `Path` or `String`.
   3. Behaviour true of every value of a foreign type (`Path`, `SystemTime`): a method on an extension trait
-     named `<Type>Ext` (`path.stamp()`, `time.is_recent(now, window)`). The trait stays private beside its
-     callers and moves to the module owning the concept once a second module needs it.
+     (`path.stamp()`, `time.is_recent(now, window)`), written as the
+     [extension traits convention](extension-traits.md) describes.
 
   A free function remains only for work with no single receiver, such as a network request built from
   arguments. Check every new free function against these cases when writing and when reviewing. Why: the call
