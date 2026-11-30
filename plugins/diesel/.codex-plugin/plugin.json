@@ -3,6 +3,8 @@
     "name": "Tommy Seery"
   },
   "description": "Apply the Diesel conventions to Rust storage code: schema, row types, queries, transactions and migrations.",
-  "hooks": "./.codex-plugin/hooks.json",
-  "name": "diesel"
+  "name": "diesel",
+  "skills": [
+    "./skills/conventions/"
+  ]
 }

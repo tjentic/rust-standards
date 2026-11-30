@@ -2,5 +2,10 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "seaorm",
   "description": "Apply the SeaORM conventions to Rust storage code: entities, ActiveModel writes, transactions and migrations.",
-  "author": { "name": "Tommy Seery" }
+  "author": {
+    "name": "Tommy Seery"
+  },
+  "skills": [
+    "./skills/conventions/"
+  ]
 }

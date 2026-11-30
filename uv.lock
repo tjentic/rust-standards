@@ -475,7 +475,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [{ name = "tjentic-plugin-template", git = "https://github.com/tjentic/plugin-template.git?rev=0df6830bf02871f9955b5a1887620ceb4a84824d" }]
+requires-dist = [{ name = "tjentic-plugin-template", git = "https://github.com/tjentic/plugin-template.git?rev=ed94151906bfeb98a80dbb0bf951648f3c3800f2" }]
 
 [package.metadata.requires-dev]
 dev = [
@@ -488,7 +488,7 @@ dev = [
 [[package]]
 name = "tjentic-plugin-template"
 version = "0.0.0.dev0"
-source = { git = "https://github.com/tjentic/plugin-template.git?rev=0df6830bf02871f9955b5a1887620ceb4a84824d#0df6830bf02871f9955b5a1887620ceb4a84824d" }
+source = { git = "https://github.com/tjentic/plugin-template.git?rev=ed94151906bfeb98a80dbb0bf951648f3c3800f2#ed94151906bfeb98a80dbb0bf951648f3c3800f2" }
 dependencies = [
     { name = "filelock" },
     { name = "marketplace" },

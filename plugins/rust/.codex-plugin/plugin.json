@@ -3,6 +3,8 @@
     "name": "Tommy Seery"
   },
   "description": "Apply the selected Rust engineering conventions to implementation and review.",
-  "hooks": "./.codex-plugin/hooks.json",
-  "name": "rust"
+  "name": "rust",
+  "skills": [
+    "./skills/conventions/"
+  ]
 }

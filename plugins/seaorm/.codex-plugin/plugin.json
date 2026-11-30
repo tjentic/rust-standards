@@ -3,6 +3,8 @@
     "name": "Tommy Seery"
   },
   "description": "Apply the SeaORM conventions to Rust storage code: entities, ActiveModel writes, transactions and migrations.",
-  "hooks": "./.codex-plugin/hooks.json",
-  "name": "seaorm"
+  "name": "seaorm",
+  "skills": [
+    "./skills/conventions/"
+  ]
 }
