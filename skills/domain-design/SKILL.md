@@ -41,7 +41,7 @@ Owns how values, newtypes, entities, enums and state transitions are modelled, a
   through `bind`, the method live code uses, so the host check has one source of truth. An entity with no
   invariant to check returns `Self`. `restore` takes its values positionally up to clippy's
   `too_many_arguments` limit of 7 (`Wait::restore(item, issue, candidate, generation, progress)`). Beyond
-  that it takes one input struct named by the [type names rule](../code-style/SKILL.md#type-names): the module
+  that it takes one input struct named by the [type names rule](../naming/SKILL.md#type-names): the module
   supplies the noun and a qualifier names the difference, such as `session::Saved` for a session's saved
   values, unchecked until restore, not `Parts` or `Record`, which add nothing. Why: stored data was written by older code or
   another process, so it gets the live checks, and a second copy of them would drift. Source: TJentic

@@ -72,4 +72,4 @@ See the [testing convention](../testing/SKILL.md) for integration-test layout.
 
 ## Check
 
-For a crate, public API or module change, check the ownership of the logic, item visibility and dependency direction. [Code style](../code-style/SKILL.md)
+For a crate, public API or module change, check the ownership of the logic, item visibility and dependency direction. [Naming](../naming/SKILL.md)
