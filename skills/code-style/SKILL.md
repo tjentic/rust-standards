@@ -17,13 +17,13 @@ Owns naming, formatting, comments, and the lint policy above the repository's cl
   qualify a generic or clashing name (`card::Status`). The rule covers every item whatever its visibility.
   Clippy `module_name_repetitions = "warn"` checks only exported items, so review checks `pub(crate)` and
   private ones. Why: the path already names the context, and repeating it says nothing new. Source: RFC 356
-  (`io::Error`); the Book 7.4; Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29.
+  (`io::Error`); the Book 7.4; Tommy, 2026-11-29.
 - Add a category word (`Record`, `Data`, `Model`, `Info`, `Details`, `Parts`, `Manager`, `Helper`, `Util`)
   only when it tells the reader something the rest of the name doesn't; never add one as padding. When two
   representations of one concept coexist, add a qualifier that says how they differ: `session::Saved` holds
   a session's saved values, unchecked until restore, beside `session::Session`. Why: a word that only names
   the kind of declaration repeats what the code already shows, while one that adds meaning earns its place.
-  Source: Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29 and 2026-11-30 ("not necessarily banned, if
+  Source: Tommy, 2026-11-29 and 2026-11-30 ("not necessarily banned, if
   they are needed then sure add, but dont add if it doesnt add value").
 - Don't add a type only to satisfy a lint or to carry arguments. First check whether the values form a concept
   the domain already has, and use or extend that type. Why: a type made for a lint has no concept to name, so it
