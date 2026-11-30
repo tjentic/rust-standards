@@ -43,7 +43,8 @@ The learner's projects follow these conventions. Teach to them rather than to th
 
 - [Error handling](../../skills/error-handling/SKILL.md) for `Result`, `?`, `thiserror`, where `anyhow` appears and when a panic is acceptable.
 - [Domain design](../../skills/domain-design/SKILL.md) for newtypes that enforce an invariant.
-- [Code style](../../skills/code-style/SKILL.md) for naming and formatting.
+- [Naming](../../skills/naming/SKILL.md) for type, function and module names.
+- [Code style](../../skills/code-style/SKILL.md) for formatting, comments and lints.
 - [Testing](../../skills/testing/SKILL.md) for where tests live.
 
 ## Common misconceptions

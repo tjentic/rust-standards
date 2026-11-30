@@ -11,12 +11,13 @@ skill loads the whole rule. Use the skills relevant to the change.
 
 | Skill | What it covers |
 | --- | --- |
-| [`rust:code-style`](skills/code-style/SKILL.md) | Type and API naming, documentation and Clippy policy |
+| [`rust:code-style`](skills/code-style/SKILL.md) | Formatting, comments, documentation and Clippy policy |
 | [`rust:code-excerpts`](skills/code-excerpts/SKILL.md) | Quoting Rust source in reviews and explanations |
 | [`rust:dependency-selection`](skills/dependency-selection/SKILL.md) | When to take a dependency and using what it provides |
 | [`rust:domain-design`](skills/domain-design/SKILL.md) | Values, entities and their restore, state transitions and traits |
 | [`rust:error-handling`](skills/error-handling/SKILL.md) | Operation errors, propagation and panics |
 | [`rust:extension-traits`](skills/extension-traits/SKILL.md) | Writing `<Type>Ext` traits with `easy-ext`'s `#[ext]`: naming, receivers, visibility and scope |
+| [`rust:naming`](skills/naming/SKILL.md) | Type, function, method and module names |
 | [`rust:persistence`](skills/persistence/SKILL.md) | Transactions, migrations, storage errors and real-engine tests |
 | [`rust:project-layout`](skills/project-layout/SKILL.md) | Crates, modules, visibility and wiring |
 | [`rust:testing`](skills/testing/SKILL.md) | Unit and integration test layout |

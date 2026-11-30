@@ -24,6 +24,7 @@
               "-I",
               "${CLAUDE_PLUGIN_ROOT}/hooks/load_markdown.py",
               "code-style",
+              "naming",
               "extension-traits"
             ]
           },
