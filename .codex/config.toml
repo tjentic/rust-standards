@@ -1,12 +1,9 @@
-[marketplaces.tjentic-python]
+[marketplaces.tjentic]
 source_type = "git"
-source = "https://github.com/tjentic/python-standards.git"
+source = "https://github.com/tjentic/marketplace.git"
 
-[marketplaces.tjentic-rust]
-source_type = "git"
-source = "https://github.com/tjentic/rust-standards.git"
-[plugins."python@tjentic-python"]
+[plugins."python@tjentic"]
 enabled = true
 
-[plugins."rust@tjentic-rust"]
+[plugins."rust@tjentic"]
 enabled = true

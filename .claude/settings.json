@@ -1,20 +1,14 @@
 {
   "extraKnownMarketplaces": {
-    "tjentic-python": {
+    "tjentic": {
       "source": {
         "source": "github",
-        "repo": "tjentic/python-standards"
-      }
-    },
-    "tjentic-rust": {
-      "source": {
-        "source": "github",
-        "repo": "tjentic/rust-standards"
+        "repo": "tjentic/marketplace"
       }
     }
   },
   "enabledPlugins": {
-    "python@tjentic-python": true,
-    "rust@tjentic-rust": true
+    "python@tjentic": true,
+    "rust@tjentic": true
   }
 }

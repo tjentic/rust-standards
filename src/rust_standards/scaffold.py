@@ -7,6 +7,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from repo_standards import starter_files
+from repo_standards.errors import RepoStandardsError
 
 from rust_standards.errors import RustStandardsError
 
@@ -181,15 +182,11 @@ def main(argv: list[str] | None = None) -> int:
         "--dry-run", action="store_true", help="list files without creating them"
     )
     parser.add_argument(
-        "--catalog",
-        type=Path,
-        help="use this standards catalog for setup and generated CI",
-    )
-    parser.add_argument(
         "--select",
         action="append",
         default=[],
-        help="additional catalog entry to enable",
+        metavar="PLUGIN",
+        help="also enable this tjentic plugin by name, such as diesel",
     )
     args = parser.parse_args(argv)
 
@@ -207,9 +204,7 @@ def main(argv: list[str] | None = None) -> int:
             args.toolchain or _installed_stable(),
             library=args.lib,
         )
-        planned.update(
-            starter_files(planned, catalog=args.catalog, selected=args.select)
-        )
+        planned.update(starter_files(planned, selected=args.select))
         if args.dry_run:
             for relative in planned:
                 print(project / relative)
@@ -219,7 +214,13 @@ def main(argv: list[str] | None = None) -> int:
             path = project / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(contents, encoding="utf-8", newline="\n")
-    except (RustStandardsError, ValueError, TypeError, OSError) as error:
+    except (
+        RustStandardsError,
+        RepoStandardsError,
+        ValueError,
+        TypeError,
+        OSError,
+    ) as error:
         parser.exit(1, f"error: {error}\n")
     print(f"created {project}")
     return 0
