@@ -18,7 +18,7 @@ pub enum SaveError {
 // The adapter classifies its library's error; the domain never sees a driver type.
 ```
 
-Each project chooses its persistence library. The `diesel`, `seaorm` and `sqlx` plugins in this marketplace
+Each project chooses its persistence library. The `diesel`, `seaorm` and `sqlx` plugins in the tjentic marketplace
 hold the rules for those libraries. Use the project layout for adapter and row types and
 the error-handling convention for errors. [Project layout](../project-layout/SKILL.md) · [Error handling](../error-handling/SKILL.md)
 
