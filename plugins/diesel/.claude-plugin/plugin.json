@@ -2,5 +2,10 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "diesel",
   "description": "Apply the Diesel conventions to Rust storage code: schema, row types, queries, transactions and migrations.",
-  "author": { "name": "Tommy Seery" }
+  "author": {
+    "name": "Tommy Seery"
+  },
+  "skills": [
+    "./skills/conventions/"
+  ]
 }

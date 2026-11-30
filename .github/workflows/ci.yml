@@ -15,7 +15,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: tjentic/plugin-tools@e248e0820dc8ef6945c193aad40cb40855051210
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
         with:
@@ -41,26 +40,3 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --workspace --all-features
           exit $LASTEXITCODE
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: tjentic/plugin-tools
-          ref: e248e0820dc8ef6945c193aad40cb40855051210
-          path: .plugin-tools
-          persist-credentials: false
-      - name: Check the framework plugins' bundles and hooks
-        shell: bash
-        run: |
-          for plugin in plugins/*/; do
-            python .plugin-tools/bundle.py --check "$plugin"
-            python .plugin-tools/tests/check_packaged_hooks.py "$plugin"
-          done
-  native-windows:
-    runs-on: windows-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - uses: tjentic/plugin-tools/native-windows@e248e0820dc8ef6945c193aad40cb40855051210
-        with:
-          plugin: ${{ github.workspace }}

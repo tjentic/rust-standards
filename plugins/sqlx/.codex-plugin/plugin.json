@@ -3,6 +3,8 @@
     "name": "Tommy Seery"
   },
   "description": "Apply the SQLx conventions to Rust storage code: pools, queries, row mapping, transactions and migrations.",
-  "hooks": "./.codex-plugin/hooks.json",
-  "name": "sqlx"
+  "name": "sqlx",
+  "skills": [
+    "./skills/conventions/"
+  ]
 }

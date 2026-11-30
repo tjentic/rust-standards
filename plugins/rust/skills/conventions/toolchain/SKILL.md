@@ -15,7 +15,7 @@ Owns the toolchain pin, edition, cargo profiles and features, the fmt, clippy an
 - The gate runs locally and in CI on Windows and Ubuntu, using the [Rust style convention](../code-style/SKILL.md).
   Enforced by scaffolded CI. Source: house.
 - Crates forbid `unsafe_code`. Enforced by rustc `unsafe_code = "forbid"`. Source: house.
-- Start a new package with [the project generator](../new-project/SKILL.md). Source: house.
+- Start a new package with the `new-rust-project` generator. Source: house.
 
 ```text
 cargo fmt --all --check

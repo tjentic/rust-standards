@@ -11,29 +11,29 @@ skill loads the whole rule. Use the skills relevant to the change.
 
 | Skill | What it covers |
 | --- | --- |
-| [`rust:code-style`](skills/code-style/SKILL.md) | Formatting, comments, documentation and Clippy policy |
-| [`rust:code-excerpts`](skills/code-excerpts/SKILL.md) | Quoting Rust source in reviews and explanations |
-| [`rust:dependency-selection`](skills/dependency-selection/SKILL.md) | When to take a dependency and using what it provides |
-| [`rust:domain-design`](skills/domain-design/SKILL.md) | Values, entities and their restore, state transitions and traits |
-| [`rust:error-handling`](skills/error-handling/SKILL.md) | Operation errors, propagation and panics |
-| [`rust:extension-traits`](skills/extension-traits/SKILL.md) | Writing `<Type>Ext` traits with `easy-ext`'s `#[ext]`: naming, receivers, visibility and scope |
-| [`rust:naming`](skills/naming/SKILL.md) | Type, function, method and module names |
-| [`rust:persistence`](skills/persistence/SKILL.md) | Transactions, migrations, storage errors and real-engine tests |
-| [`rust:project-layout`](skills/project-layout/SKILL.md) | Crates, modules, visibility and wiring |
-| [`rust:testing`](skills/testing/SKILL.md) | Unit and integration test layout |
-| [`rust:toolchain`](skills/toolchain/SKILL.md) | Rust edition, toolchain selection, lints and CI |
+| [`rust:code-style`](plugins/rust/skills/conventions/code-style/SKILL.md) | Formatting, comments, documentation and Clippy policy |
+| [`rust:code-excerpts`](plugins/rust/skills/conventions/code-excerpts/SKILL.md) | Quoting Rust source in reviews and explanations |
+| [`rust:dependency-selection`](plugins/rust/skills/conventions/dependency-selection/SKILL.md) | When to take a dependency and using what it provides |
+| [`rust:domain-design`](plugins/rust/skills/conventions/domain-design/SKILL.md) | Values, entities and their restore, state transitions and traits |
+| [`rust:error-handling`](plugins/rust/skills/conventions/error-handling/SKILL.md) | Operation errors, propagation and panics |
+| [`rust:extension-traits`](plugins/rust/skills/conventions/extension-traits/SKILL.md) | Writing `<Type>Ext` traits with `easy-ext`'s `#[ext]`: naming, receivers, visibility and scope |
+| [`rust:naming`](plugins/rust/skills/conventions/naming/SKILL.md) | Type, function, method and module names |
+| [`rust:persistence`](plugins/rust/skills/conventions/persistence/SKILL.md) | Transactions, migrations, storage errors and real-engine tests |
+| [`rust:project-layout`](plugins/rust/skills/conventions/project-layout/SKILL.md) | Crates, modules, visibility and wiring |
+| [`rust:testing`](plugins/rust/skills/conventions/testing/SKILL.md) | Unit and integration test layout |
+| [`rust:toolchain`](plugins/rust/skills/conventions/toolchain/SKILL.md) | Rust edition, toolchain selection, lints and CI |
 
 ### Framework plugins
 
 A project selects the plugin for the persistence library it uses, alongside `rust`. Diesel is the most
-widely used Rust ORM and is synchronous; SeaORM is async; SQLx is a query library without an ORM. Each loads its
-convention skills on startup in the same way: `persistence` and `migrations`.
+widely used Rust ORM and is synchronous; SeaORM is async; SQLx is a query library without an ORM. Each has two
+convention skills: `persistence` and `migrations`.
 
 | Plugin | Library | Conventions |
 | --- | --- | --- |
-| `diesel` | Diesel 2.4 and `diesel_migrations` | [Persistence](plugins/diesel/skills/persistence/SKILL.md) · [Migrations](plugins/diesel/skills/migrations/SKILL.md) |
-| `seaorm` | SeaORM 2 and `sea-orm-migration` | [Persistence](plugins/seaorm/skills/persistence/SKILL.md) · [Migrations](plugins/seaorm/skills/migrations/SKILL.md) |
-| `sqlx` | SQLx 0.9 and `sqlx-cli` | [Persistence](plugins/sqlx/skills/persistence/SKILL.md) · [Migrations](plugins/sqlx/skills/migrations/SKILL.md) |
+| `diesel` | Diesel 2.4 and `diesel_migrations` | [Persistence](plugins/diesel/skills/conventions/persistence/SKILL.md) · [Migrations](plugins/diesel/skills/conventions/migrations/SKILL.md) |
+| `seaorm` | SeaORM 2 and `sea-orm-migration` | [Persistence](plugins/seaorm/skills/conventions/persistence/SKILL.md) · [Migrations](plugins/seaorm/skills/conventions/migrations/SKILL.md) |
+| `sqlx` | SQLx 0.9 and `sqlx-cli` | [Persistence](plugins/sqlx/skills/conventions/persistence/SKILL.md) · [Migrations](plugins/sqlx/skills/conventions/migrations/SKILL.md) |
 
 Install one the same way as `rust`, for example `claude plugin install seaorm@tjentic --scope project`.
 A framework's conventions belong in this repository as a plugin under `plugins/<name>/`, registered in
@@ -44,12 +44,12 @@ A framework's conventions belong in this repository as a plugin under `plugins/<
 
 Every tjentic plugin, including `rust` and its framework plugins, is installed from one marketplace, `tjentic/marketplace`, as `<name>@tjentic`, at the commit it pins. This repository publishes no marketplace of its own. Trusted projects generated with `new-rust-project` declare that marketplace and select `rust@tjentic` in both native project settings. For an existing project, run `repo-standards apply . --select rust` from [plugin-template](https://github.com/tjentic/plugin-template#set-up-a-repository).
 
-Enable the `rust` plugin for the project to load the full Rust conventions on startup and resume. The bundled `SessionStart` hooks read the convention skills from the installed package using the packaged launcher and Python 3 on PATH. On Windows, Codex also uses the `pythonw` executable supplied with Python. They send the skills' text in groups that fit the native hook output limit.
+Each client lists every convention skill by its description, and the agent invokes the one for the subject at hand, such as `rust:error-handling`. This plugin ships no hooks.
 
 - **Claude Code.** Register the marketplace with `claude plugin marketplace add tjentic/marketplace`, then install in the intended checkout with `claude plugin install rust@tjentic --scope local` and open a session.
-- **Codex.** Register the marketplace with `codex plugin marketplace add tjentic/marketplace`, then run `codex plugin add rust@tjentic`. For project-only use, set `enabled = false` under `[plugins."rust@tjentic"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`. Review the plugin hooks when prompted or through `/hooks` before starting or resuming a session.
+- **Codex.** Register the marketplace with `codex plugin marketplace add tjentic/marketplace`, then run `codex plugin add rust@tjentic`. For project-only use, set `enabled = false` under `[plugins."rust@tjentic"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`.
 
-Use the convention skill for the subject at hand, such as `rust:error-handling`. For a PR or working change, use [the shared `dev:review` skill](https://github.com/tjentic/dev-standards) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can pin each skill's `SKILL.md` path instead.
+For a PR or working change, use [the shared `dev:review` skill](https://github.com/tjentic/dev-standards) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can pin each skill's `SKILL.md` path instead.
 
 When upgrading from the old per-repository marketplace (`rust@tjentic-rust`), run `repo-standards apply . --select rust` to replace it with `rust@tjentic`, then reinstall from `tjentic/marketplace`.
 
@@ -61,22 +61,41 @@ From this checkout, install the command with `uv tool install .` or run it with
 `uv run --locked new-rust-project`. Use Python 3.14 or newer and a Rust toolchain
 managed by rustup. The generator fetches the tjentic plugin list, so it needs network access.
 
+The destination must be an existing parent directory. The generator creates one
+new child directory per project.
+
 ```sh
 new-rust-project --name my-tool --destination .
+new-rust-project --name my-tool --destination . --dry-run
+new-rust-project --lib --name my-library --description "Library summary" --destination .
 ```
 
-The generator supports applications and libraries, a dry run and explicit
-toolchain selection. [Generator usage](skills/new-project/SKILL.md) (`rust:new-project`)
+An application has a thin binary and an empty library module, with the exact
+toolchain reported by `rustc +stable --version` unless you supply
+`--toolchain X.Y.Z`. A library uses the stable channel and the selected minor as
+its minimum Rust version. Both have the agreed Cargo lints, rustfmt, Clippy and
+Windows and Ubuntu CI. They include shared Codex and Claude Code instructions.
+Git initialization is a separate step. Run the
+[`rust:toolchain`](plugins/rust/skills/conventions/toolchain/SKILL.md) gate from the generated project.
+
+The generator reads the plugin list in the [tjentic marketplace](https://github.com/tjentic/marketplace) to select contributor plugins (`<name>@tjentic`) from the planned files, and installs its pinned repository standards workflow. It needs network access to fetch that list. CI checks selections again as the repository changes. [Repository setup](https://github.com/tjentic/plugin-template#set-up-a-repository)
+
+Repeat `--select PLUGIN` to add a plugin that no planned file selects, using its plain name from the marketplace, such as `--select diesel`. A plugin's dependencies come with it.
+
+## Layout
+
+Every plugin lives at `plugins/<plugin>/`, including the main `rust` plugin, and
+keeps its skills in `skills/conventions/<name>/SKILL.md`. Both manifests,
+`.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, list that folder.
+The generator is in `src/rust_standards/`, and the learning map is in
+`standards/guide/`. [plugin-template](https://github.com/tjentic/plugin-template#how-a-publisher-is-laid-out)
+documents the structure and checks it in CI.
 
 ## Contributing
 
-Follow the [adoption instruction](skills/adopting-conventions/SKILL.md)
-when proposing a shared rule. The [concept map](standards/guide/concepts.toml)
+Follow the shared `dev:adopting-conventions` task when proposing a shared rule.
+The [concept map](standards/guide/concepts.toml)
 lists the Rust topics to learn in teaching order, and the
 [teaching guide](standards/guide/teaching.md) says how they are taught. The
 [learning plugin](https://github.com/tjentic/learning-standards) teaches from them
 and keeps your record; `learning check standards/guide/concepts.toml` validates the map.
-
-## Updating plugin hooks
-
-Edit the shared command registrations in `hooks/hooks.json`, or `plugins/<name>/hooks/hooks.json` for a framework plugin. The generated Codex configuration and its Windows helper live together in `.codex-plugin/`. From the `plugin-tools` checkout at the revision pinned in CI, run `python bundle.py /path/to/this-plugin` for the root and each `plugins/<name>`, and commit the generated bundles. CI checks the launcher and both native manifests against that revision.

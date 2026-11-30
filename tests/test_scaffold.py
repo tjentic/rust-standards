@@ -117,21 +117,3 @@ def test_preview_and_existing_project(
         main(arguments)
     assert "project already exists" in capsys.readouterr().err
     assert list(project.iterdir()) == []
-
-
-def test_startup_delivers_every_convention_skill() -> None:
-    root = Path(__file__).resolve().parents[1]
-    loader = "${CLAUDE_PLUGIN_ROOT}/hooks/load_markdown.py"
-    # Tool and maintainer skills load when invoked. Every other skill is a convention.
-    on_request = {"new-project", "adopting-conventions"}
-    for plugin in (root, *sorted((root / "plugins").iterdir())):
-        skills = {path.parent.name for path in plugin.glob("skills/*/SKILL.md")}
-        assert skills, plugin
-        manifest = json.loads((plugin / "hooks/hooks.json").read_text("utf-8"))
-        delivered: list[str] = []
-        for group in manifest["hooks"]["SessionStart"]:
-            for handler in group["hooks"]:
-                delivered.extend(handler["args"][handler["args"].index(loader) + 1 :])
-        assert sorted(delivered) == sorted(skills - on_request), plugin
-        assert not (plugin / "standards/convention").exists()
-    assert (root / "skills/domain-design/SKILL.md").is_file()
