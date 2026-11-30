@@ -14,6 +14,7 @@ skill loads the whole rule. Use the skills relevant to the change.
 | [`rust:code-style`](plugins/rust/skills/conventions/code-style/SKILL.md) | Formatting, comments, documentation and Clippy policy |
 | [`rust:code-excerpts`](plugins/rust/skills/conventions/code-excerpts/SKILL.md) | Quoting Rust source in reviews and explanations |
 | [`rust:dependency-selection`](plugins/rust/skills/conventions/dependency-selection/SKILL.md) | When to take a dependency and using what it provides |
+| [`rust:design-checklist`](plugins/rust/skills/conventions/design-checklist/SKILL.md) | What a Rust design must decide: crates, modules, domain types, ports, error enums, crates compared and tests |
 | [`rust:domain-design`](plugins/rust/skills/conventions/domain-design/SKILL.md) | Values, entities and their restore, state transitions and traits |
 | [`rust:error-handling`](plugins/rust/skills/conventions/error-handling/SKILL.md) | Operation errors, propagation and panics |
 | [`rust:extension-traits`](plugins/rust/skills/conventions/extension-traits/SKILL.md) | Writing `<Type>Ext` traits with `easy-ext`'s `#[ext]`: naming, receivers, visibility and scope |
