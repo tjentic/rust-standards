@@ -43,7 +43,7 @@ Owns how values, newtypes, entities, enums and state transitions are modelled, a
   `too_many_arguments` limit of 7 (`Wait::restore(item, issue, candidate, generation, progress)`). Beyond
   that it takes one input struct named by the [type names rule](../code-style/SKILL.md#type-names): the module
   supplies the noun and a qualifier names the difference, such as `session::Saved` for a session's saved
-  values, unchecked until restore. Never `Parts` or `Record`. Why: stored data was written by older code or
+  values, unchecked until restore, not `Parts` or `Record`, which add nothing. Why: stored data was written by older code or
   another process, so it gets the live checks, and a second copy of them would drift. Source: TJentic
   listener `Wait::restore`; Tommy, 2026-11-29.
 

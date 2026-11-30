@@ -18,11 +18,13 @@ Owns naming, formatting, comments, and the lint policy above the repository's cl
   Clippy `module_name_repetitions = "warn"` checks only exported items, so review checks `pub(crate)` and
   private ones. Why: the path already names the context, and repeating it says nothing new. Source: RFC 356
   (`io::Error`); the Book 7.4; Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29.
-- Never append a category label (`Record`, `Data`, `Model`, `Info`, `Details`, `Parts`, `Manager`, `Helper`,
-  `Util`). Add a qualifier only when two representations of one concept coexist, and let it say how they
-  differ: `session::Saved` holds a session's saved values, unchecked until restore, beside `session::Session`.
-  Why: a category label describes the kind of declaration, which the code already shows, and not the concept.
-  Source: Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29.
+- Add a category word (`Record`, `Data`, `Model`, `Info`, `Details`, `Parts`, `Manager`, `Helper`, `Util`)
+  only when it tells the reader something the rest of the name doesn't; never add one as padding. When two
+  representations of one concept coexist, add a qualifier that says how they differ: `session::Saved` holds
+  a session's saved values, unchecked until restore, beside `session::Session`. Why: a word that only names
+  the kind of declaration repeats what the code already shows, while one that adds meaning earns its place.
+  Source: Tommy's C++ style rule, 2026-09-27; Tommy, 2026-11-29 and 2026-11-30 ("not necessarily banned, if
+  they are needed then sure add, but dont add if it doesnt add value").
 - Don't add a type only to satisfy a lint or to carry arguments. First check whether the values form a concept
   the domain already has, and use or extend that type. Why: a type made for a lint has no concept to name, so it
   ends up named `SessionParts`. Source: Tommy, 2026-11-29.
@@ -61,4 +63,4 @@ module_name_repetitions = "warn"
 
 ## Check
 
-For a new or renamed type, whatever its visibility, check that its module supplies the context and that the name carries no category label.
+For a new or renamed type, whatever its visibility, check that its module supplies the context and that any category word in the name adds meaning.
