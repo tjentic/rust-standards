@@ -9,6 +9,7 @@
   },
   "enabledPlugins": {
     "python@tjentic": true,
-    "rust@tjentic": true
+    "rust@tjentic": true,
+    "personal@tjentic": true
   }
 }

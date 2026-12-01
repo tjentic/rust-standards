@@ -7,3 +7,6 @@ enabled = true
 
 [plugins."rust@tjentic"]
 enabled = true
+
+[plugins."personal@tjentic"]
+enabled = true
