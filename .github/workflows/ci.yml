@@ -25,8 +25,8 @@ jobs:
       - run: uv run --locked ruff check
       - run: uv run --locked mypy
       - run: uv run --locked pytest
-      - run: uv tool run --isolated --python 3.12 --from git+https://github.com/tjentic/python-standards.git@8a3bf5a435227cfbc681d20e4a0286e7d8d30887 check-python-standards --root .
-      - run: uv tool run --isolated --python 3.12 --from "git+https://github.com/tjentic/learning-standards.git@ef83cf5cc86b8a5a025933828e95003faffd6893#subdirectory=packages/learning" learning check standards/guide/concepts.toml
+      - run: uv tool run --isolated --python 3.14 --from git+https://github.com/tjentic/python-standards.git@8a3bf5a435227cfbc681d20e4a0286e7d8d30887 check-python-standards --root .
+      - run: uv tool run --isolated --python 3.14 --from "git+https://github.com/tjentic/learning-standards.git@ef83cf5cc86b8a5a025933828e95003faffd6893#subdirectory=packages/learning" learning check standards/guide/concepts.toml
       - run: uv build
       - name: Build a generated Rust application
         shell: pwsh
