@@ -4,7 +4,6 @@ from pathlib import Path
 
 import pytest
 
-from rust_standards import checker
 from rust_standards.scaffold import main
 
 
@@ -23,7 +22,6 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     assert main(arguments) == 0
 
     project = tmp_path / "example"
-    assert checker.check(project) == []
     plugin = "rust@tjentic"
     claude = json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))
     assert claude["enabledPlugins"] == {plugin: True}

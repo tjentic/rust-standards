@@ -8,7 +8,7 @@ both of a plugin's manifests list its skill folders. `standards/guide/` keeps th
 learning map and teaching guide. Use the shared `dev:adopting-conventions` task
 for changes to a shared rule, including rules implemented by the generator.
 
-Use Python 3.14 or newer and uv for the generator and checker (plugin-template requires it). Follow the
+Use Python 3.14 or newer and uv for the generator (plugin-template requires it). Follow the
 [pinned Python standards](https://github.com/tjentic/python-standards/tree/8a3bf5a435227cfbc681d20e4a0286e7d8d30887/standards)
 when changing its implementation or tests. Apply the
 [Rust conventions](plugins/rust/skills/conventions/) to generated Rust projects.
@@ -20,6 +20,16 @@ uv run --locked ruff check
 uv run --locked mypy
 uv run --locked pytest
 uv build
+```
+
+The standards checker in `crates/check-rust-standards/` is Rust, built with the toolchain
+`rust-toolchain.toml` pins and held to the conventions it checks.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --workspace --all-features
+cargo run --locked --quiet -p check-rust-standards -- --root .
 ```
 
 ## Merging

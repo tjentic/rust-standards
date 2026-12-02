@@ -87,11 +87,13 @@ Repeat `--select PLUGIN` to add a plugin that no planned file selects, using its
 
 `check-rust-standards` checks a Rust project against the conventions that need no judgment and prints
 one `path:line: RULE message` line per breach. It exits 1 when it finds any and 2 when it cannot read the
-project. It reads every Cargo package Git tracks or would track under `--root`, and follows each crate's
-`mod` declarations from its library, binaries and integration tests.
+project. It reads every Cargo package under `--root` that Git does not ignore, and follows each crate's
+`mod` declarations from its library, binaries and integration tests. It is written in Rust, parses with
+`syn`, and lives in [`crates/check-rust-standards`](crates/check-rust-standards).
 
 ```sh
-uv tool run --isolated --python 3.14 --from "git+https://github.com/tjentic/rust-standards.git@<commit>" check-rust-standards --root .
+cargo install --locked --git https://github.com/tjentic/rust-standards.git --rev <commit> check-rust-standards
+check-rust-standards --root .
 ```
 
 Pin `<commit>` to a full commit of this repository in CI. A rule that Clippy or rustc can check is left to
@@ -122,7 +124,7 @@ it, and the checker checks that the lint table turns it on.
 Every plugin lives at `plugins/<plugin>/`, including the main `rust` plugin, and
 keeps its skills in `skills/conventions/<name>/SKILL.md`. Both manifests,
 `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, list that folder.
-The generator and the checker are in `src/rust_standards/`, and the learning map is in
+The generator is in `src/rust_standards/`, the checker in `crates/check-rust-standards/`, and the learning map is in
 `standards/guide/`. [plugin-template](https://github.com/tjentic/plugin-template#how-a-publisher-is-laid-out)
 documents the structure and checks it in CI.
 

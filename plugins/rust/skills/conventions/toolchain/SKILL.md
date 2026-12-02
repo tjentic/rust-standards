@@ -17,8 +17,6 @@ Owns the toolchain pin, edition, cargo profiles and features, the fmt, clippy an
   Enforced by scaffolded CI. Source: house.
 - Crates forbid `unsafe_code`. Enforced by rustc `unsafe_code = "forbid"`, which `check-rust-standards`
   requires with the other lints (RS104). Source: house.
-- CI runs `check-rust-standards --root .` from this repository, pinned to a full commit. Source: Tommy,
-  2026-12-02.
 - Start a new package with the `new-rust-project` generator. Source: house.
 
 ```text
