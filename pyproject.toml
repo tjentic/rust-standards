@@ -1,12 +1,17 @@
 [project]
 name = "rust-standards"
 version = "0.0.0.dev0"
-description = "Rust engineering standards and a project generator"
+description = "Rust engineering standards, source checks and a project generator"
 requires-python = ">=3.14"
 readme = "README.md"
-dependencies = ["tjentic-plugin-template @ git+https://github.com/tjentic/plugin-template.git@ed94151906bfeb98a80dbb0bf951648f3c3800f2"]
+dependencies = [
+    "tjentic-plugin-template @ git+https://github.com/tjentic/plugin-template.git@ed94151906bfeb98a80dbb0bf951648f3c3800f2",
+    "tree-sitter>=0.27.0",
+    "tree-sitter-rust>=0.24.2",
+]
 
 [project.scripts]
+check-rust-standards = "rust_standards.checker:main"
 new-rust-project = "rust_standards.scaffold:main"
 
 [build-system]

@@ -71,6 +71,9 @@ impl Row<'_> {
 // not:           time("started_at", &column::<String>(row, "started_at")?)?   stamp(session.started_at())
 ```
 
+`check-rust-standards` checks each `#[ext]` block's name, borrowed receiver type and `&self` methods
+(RS010).
+
 ## Write one
 
 First decide where the behaviour belongs, using case 3 of "Behaviour has a receiver" in [domain design](../domain-design/SKILL.md). A type the crate owns takes an inherent method. A foreign value that carries a domain meaning gets a domain newtype. Only behaviour true of every value of the foreign type goes on an extension trait.

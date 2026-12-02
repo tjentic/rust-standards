@@ -17,7 +17,7 @@ Owns how values, newtypes, entities, enums and state transitions are modelled, a
   Why: the invariant has one source of truth. Source: API Guidelines C-VALIDATE, C-CTOR; std `CString::new`.
 - Read the inner value through a getter named for what it returns (`as_str`, `get`), `into_inner` to give up
   ownership, `AsRef` only for generic callers. Never `Deref`. Why: `Deref` leaks the inner type's whole API.
-  Source: C-DEREF, C-CONV.
+  Source: C-DEREF, C-CONV. `check-rust-standards` checks that no `domain` type implements `Deref` (RS007).
 - Derive `Debug, Clone, PartialEq, Eq, Hash` on every value type; add `Copy` when it is small and owns no heap
   data, `PartialOrd, Ord` only when the order means something, `Default` only when a meaningful default
   exists. Why: other crates cannot add them later, and a derived `Default` can bypass `new`. Source:
@@ -67,7 +67,8 @@ impl Session {
 
 - The root owns its children by value in private fields and exposes them read-only (`&[T]` or an iterator).
   Every change that can break an invariant is a `&mut self -> Result` method on the root. Other aggregates
-  are held by their ID (`Id<T>` or `TypedUuid<T>`); no `Rc` or `RefCell` inside. Why: only the root can enforce a rule spanning its
+  are held by their ID (`Id<T>` or `TypedUuid<T>`); no `Rc` or `RefCell` inside, which
+  `check-rust-standards` checks across `domain` (RS007). Why: only the root can enforce a rule spanning its
   children. Source: the Book 18.1 (`AveragedCollection`) and 15.6.
 
 ### State
@@ -114,7 +115,8 @@ impl Path { fn stamp(&self) { … } }
 - A port trait exists only for an external boundary (storage, terminal, network) or several real
   implementations, never only to mock. Values such as the current time are read at the entry point and
   passed in; tests use real adapters or in-memory fakes. Why: a core that takes data needs no mocks. Source:
-  matklad, "How to Test"; the faux README.
+  matklad, "How to Test"; the faux README. `check-rust-standards` checks that `domain` reads no clock
+  (RS007).
 
 ### Domain events
 
