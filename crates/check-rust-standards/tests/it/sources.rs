@@ -386,3 +386,33 @@ fn an_extension_is_named_for_its_type_not_a_type_argument() {
 
     assert_eq!(project.rules(), ["RS010"]);
 }
+
+#[test]
+fn unit_tests_live_in_the_file_they_test() {
+    let project = Project::application();
+    project
+        .write(
+            "src/sqlite.rs",
+            &format!("{SQLITE}#[cfg(test)]\nmod tests;\n"),
+        )
+        .write("src/sqlite/tests.rs", "");
+
+    assert_eq!(project.findings(), ["src/sqlite.rs:11: RS009"]);
+}
+
+#[test]
+fn a_nested_checkout_is_its_own_project() {
+    let project = Project::application();
+    project
+        .write(
+            ".worktrees/other/.git",
+            "gitdir: ../../.git/worktrees/other\n",
+        )
+        .write(
+            ".worktrees/other/Cargo.toml",
+            "[package]\nname = \"other\"\n",
+        )
+        .write(".worktrees/other/src/main.rs", "fn helper() {}\n");
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}

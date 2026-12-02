@@ -22,6 +22,10 @@ impl Document {
         &self.path
     }
 
+    pub(crate) fn text(&self) -> &str {
+        &self.text
+    }
+
     fn folder(&self) -> &Path {
         self.path.parent().unwrap_or(Path::new(""))
     }
@@ -77,8 +81,8 @@ pub(crate) struct Minor {
 }
 
 impl Minor {
-    /// `X.Y`, without an operator or patch number.
-    pub(crate) fn parse(text: &str) -> Option<Self> {
+    /// The minor a `rust-version` of `X.Y` names, or `None` for an operator or patch number.
+    pub(crate) fn from_rust_version(text: &str) -> Option<Self> {
         if !text.starts_with(|first: char| first.is_ascii_digit()) {
             return None;
         }
@@ -104,7 +108,8 @@ pub(crate) enum Channel {
 }
 
 impl Channel {
-    pub(crate) fn parse(text: &str) -> Self {
+    /// The channel a toolchain file names; anything but `stable` or `X.Y.Z` is `Other`.
+    pub(crate) fn from_name(text: &str) -> Self {
         if text == "stable" {
             return Self::Stable;
         }
@@ -413,29 +418,29 @@ mod tests {
     #[test]
     fn a_minor_is_two_plain_numbers() {
         assert_eq!(
-            Minor::parse("1.95"),
+            Minor::from_rust_version("1.95"),
             Some(Minor {
                 major: 1,
                 minor: 95
             })
         );
         for text in ["1", "1.95.0", "^1.95", ">=1.95", "1.95-beta", "x"] {
-            assert_eq!(Minor::parse(text), None, "{text}");
+            assert_eq!(Minor::from_rust_version(text), None, "{text}");
         }
     }
 
     #[test]
     fn a_channel_is_stable_an_exact_release_or_other() {
-        assert_eq!(Channel::parse("stable"), Channel::Stable);
+        assert_eq!(Channel::from_name("stable"), Channel::Stable);
         assert_eq!(
-            Channel::parse("1.95.0"),
+            Channel::from_name("1.95.0"),
             Channel::Release(Minor {
                 major: 1,
                 minor: 95
             })
         );
         for text in ["1.95", "nightly", "1.95.0-beta.1"] {
-            assert_eq!(Channel::parse(text), Channel::Other, "{text}");
+            assert_eq!(Channel::from_name(text), Channel::Other, "{text}");
         }
     }
 

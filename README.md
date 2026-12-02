@@ -96,6 +96,8 @@ cargo install --locked --git https://github.com/tjentic/rust-standards.git --rev
 check-rust-standards --root .
 ```
 
+It skips Cargo's build output and any checkout nested inside the root, such as a Git worktree, and reads a workspace's members from its `members` and `exclude`. A path dependency Cargo adds to a workspace without listing it in `members` is read as its own project.
+
 Pin `<commit>` to a full commit of this repository in CI. A rule that Clippy or rustc can check is left to
 it, and the checker checks that the lint table turns it on.
 
@@ -109,7 +111,7 @@ it, and the checker checks that the lint table turns it on.
 | RS006 | A `Box<dyn Error>` is `Send + Sync` | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
 | RS007 | Outside its tests, `domain` names no other top-level module, I/O module or crate, clock, `print!` macro, serde, `Rc`, `RefCell` or `Deref` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md), [domain design](plugins/rust/skills/conventions/domain-design/SKILL.md) |
 | RS008 | Outside tests, no module is named `shared`, `common`, `application` or `infrastructure` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
-| RS009 | An inline test module is one `mod tests` at the bottom of its file; integration tests are modules of `tests/it/main.rs` | [Testing](plugins/rust/skills/conventions/testing/SKILL.md) |
+| RS009 | Unit tests are one inline `#[cfg(test)] mod tests` at the bottom of their file; integration tests are modules of `tests/it/main.rs` | [Testing](plugins/rust/skills/conventions/testing/SKILL.md) |
 | RS010 | An `#[ext]` block is named `<Type>Ext`, extends `str`, `Path`, `[T]`, `OsStr` or `CStr` rather than its owned form, and every method borrows `self` | [Extension traits](plugins/rust/skills/conventions/extension-traits/SKILL.md) |
 | RS011 | `unreachable!` and `panic!` say why | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
 | RS012 | A getter has no `get_` prefix | [Naming](plugins/rust/skills/conventions/naming/SKILL.md) |

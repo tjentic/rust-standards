@@ -200,7 +200,13 @@ impl Checkout {
             let folder = path.parent().unwrap_or(Path::new("")).to_path_buf();
             let file = self.document(path)?;
             manifests.push(Manifest {
-                git_dependencies: self.written(path)?.git_dependencies(),
+                // As written, so each dependency is reported where it is declared.
+                git_dependencies: cargo_toml::Manifest::from_str(file.text())
+                    .map_err(|source| ReadError::Manifest {
+                        path: path.clone(),
+                        source,
+                    })?
+                    .git_dependencies(),
                 file: file.clone(),
             });
             cargo.insert(folder, (file, self.manifest(path)?));
@@ -232,7 +238,7 @@ impl Checkout {
                     .rust_version
                     .as_ref()
                     .and_then(|version| version.get().ok())
-                    .and_then(|version| Minor::parse(version)),
+                    .and_then(|version| Minor::from_rust_version(version)),
                 dependencies: manifest.dependencies.keys().cloned().collect(),
                 lints: manifest.lint_settings(),
                 toolchain: self.toolchain(&files, folder)?,
@@ -244,8 +250,9 @@ impl Checkout {
         Ok(Project::new(manifests, packages, sources))
     }
 
-    /// The files Git tracks or would track, or every file outside Git, without Git's own folder
-    /// and Cargo's build output.
+    /// The files Git tracks or would track, or every file outside Git, without Git's own folder,
+    /// Cargo's build output and checkouts nested inside this one. Hidden files count, so that
+    /// `.clippy.toml` is found.
     fn files(&self) -> Result<Files, ReadError> {
         let mut files = BTreeSet::new();
         let walk = ignore::WalkBuilder::new(&self.root)
@@ -257,7 +264,9 @@ impl Checkout {
                         .path()
                         .parent()
                         .is_some_and(|parent| parent.join("Cargo.toml").is_file());
-                name != ".git" && !build_output
+                // Another checkout inside this one, such as a Git worktree, is its own project.
+                let nested_checkout = entry.depth() > 0 && entry.path().join(".git").exists();
+                name != ".git" && !build_output && !nested_checkout
             })
             .build();
         for entry in walk {
@@ -294,15 +303,6 @@ impl Checkout {
         })
     }
 
-    /// The manifest as written, so each dependency is reported where it is declared.
-    fn written(&self, path: &Path) -> Result<cargo_toml::Manifest, ReadError> {
-        let text = self.text(path)?;
-        cargo_toml::Manifest::from_str(&text).map_err(|source| ReadError::Manifest {
-            path: path.to_path_buf(),
-            source,
-        })
-    }
-
     fn settings<T: for<'de> Deserialize<'de>>(&self, path: &Path) -> Result<T, ReadError> {
         toml::from_str(&self.text(path)?).map_err(|source| ReadError::Settings {
             path: path.to_path_buf(),
@@ -317,7 +317,11 @@ impl Checkout {
         let settings: ToolchainFile = self.settings(&path)?;
         Ok(Some(Toolchain {
             file: self.document(&path)?,
-            channel: settings.toolchain.channel.as_deref().map(Channel::parse),
+            channel: settings
+                .toolchain
+                .channel
+                .as_deref()
+                .map(Channel::from_name),
             components: settings.toolchain.components,
             profile: settings.toolchain.profile,
         }))
@@ -427,7 +431,10 @@ impl cargo_toml::Workspace {
         };
         let excluded = self.exclude.iter().any(|path| relative.starts_with(path));
         let member = self.members.iter().any(|pattern| {
-            globset::Glob::new(pattern).is_ok_and(|glob| glob.compile_matcher().is_match(relative))
+            globset::GlobBuilder::new(pattern)
+                .literal_separator(true)
+                .build()
+                .is_ok_and(|glob| glob.compile_matcher().is_match(relative))
         });
         member && !excluded
     }

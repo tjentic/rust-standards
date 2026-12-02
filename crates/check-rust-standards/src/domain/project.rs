@@ -26,24 +26,22 @@ impl Project {
         }
     }
 
-    /// Whether `package` must pin an exact toolchain: it builds a binary, or another member of
-    /// its workspace does, and the workspace shares one toolchain file.
-    fn pins(&self, package: &Package) -> bool {
-        let applications: BTreeSet<&Path> = self
+    /// Every breach of the checked rules, ordered by file and line.
+    pub fn diagnostics(&self) -> Vec<Diagnostic> {
+        // A workspace with an application shares one exact toolchain pin with all its members.
+        let pinned_workspaces: BTreeSet<&Path> = self
             .packages
             .iter()
             .filter(|member| member.application)
             .filter_map(|member| member.workspace.as_deref())
             .collect();
-        package.application
-            || package
-                .workspace
-                .as_deref()
-                .is_some_and(|root| applications.contains(root))
-    }
-
-    /// Every breach of the checked rules, ordered by file and line.
-    pub fn diagnostics(&self) -> Vec<Diagnostic> {
+        let pins = |package: &Package| {
+            package.application
+                || package
+                    .workspace
+                    .as_deref()
+                    .is_some_and(|root| pinned_workspaces.contains(root))
+        };
         let mut found: Vec<Diagnostic> = self
             .manifests
             .iter()
@@ -51,7 +49,7 @@ impl Project {
             .chain(
                 self.packages
                     .iter()
-                    .flat_map(|package| package.diagnostics(self.pins(package))),
+                    .flat_map(|package| package.diagnostics(pins(package))),
             )
             .chain(self.sources.iter().flat_map(Source::diagnostics))
             .collect();

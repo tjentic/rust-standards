@@ -435,8 +435,9 @@ impl Source {
             .collect()
     }
 
-    /// Unit tests are one `#[cfg(test)] mod tests` at the bottom of the file they test. A
-    /// test-only module in its own file, such as shared fixtures, is left to review.
+    /// Unit tests are one inline `#[cfg(test)] mod tests` at the bottom of the file they test. A
+    /// test-only module of another name in its own file, such as shared fixtures, is left to
+    /// review.
     pub(super) fn unit_tests(&self) -> Vec<Diagnostic> {
         if self.crate_kind == Crate::Test {
             return Vec::new();
@@ -446,14 +447,17 @@ impl Source {
             .iter()
             .enumerate()
             .filter_map(|(index, item)| match item {
-                Item::Mod(module) if module.content.is_some() && module.attrs.marks_test() => {
+                Item::Mod(module)
+                    if module.attrs.marks_test()
+                        && (module.content.is_some() || module.ident == "tests") =>
+                {
                     Some((index, module))
                 }
                 _ => None,
             })
             .filter_map(|(index, module)| {
                 let line = module.ident.span().line();
-                if module.ident != "tests" {
+                if module.ident != "tests" || module.content.is_none() {
                     Some(self.at(
                         line,
                         Rule::TestLayout,

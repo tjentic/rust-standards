@@ -176,3 +176,18 @@ fn a_library_in_an_application_workspace_targets_its_own_minor() {
 
     assert_eq!(project.findings(), Vec::<String>::new());
 }
+
+#[test]
+fn a_members_glob_matches_one_folder_level() {
+    let project = Project::application();
+    project
+        .write(
+            "Cargo.toml",
+            &format!("{MANIFEST}\n[workspace]\nmembers = [\"crates/*\"]\n"),
+        )
+        .write("crates/a/Cargo.toml", "[workspace]\n")
+        .write("crates/a/inner/Cargo.toml", MANIFEST)
+        .write("crates/a/inner/src/main.rs", MAIN);
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
