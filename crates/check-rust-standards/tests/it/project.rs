@@ -1,4 +1,4 @@
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{collections::BTreeSet, fs, path::Path, process::Command};
 
 use check_rust_standards::checkout::Checkout;
 use tempfile::TempDir;
@@ -137,19 +137,42 @@ impl Project {
             .diagnostics()
             .iter()
             .map(|diagnostic| {
-                let text = diagnostic.to_string();
-                text.splitn(3, ' ').take(2).collect::<Vec<_>>().join(" ")
+                let path = diagnostic
+                    .path()
+                    .iter()
+                    .map(|part| part.to_string_lossy())
+                    .collect::<Vec<_>>()
+                    .join("/");
+                format!("{path}:{}: {}", diagnostic.line(), diagnostic.rule())
             })
             .collect()
     }
 
     /// The rules broken, in order and once each.
     pub(crate) fn rules(&self) -> Vec<String> {
-        self.findings()
+        Checkout::open(self.root())
+            .expect("the project folder exists")
+            .read()
+            .expect("the project is readable")
+            .diagnostics()
             .iter()
-            .filter_map(|finding| finding.rsplit(' ').next().map(str::to_owned))
+            .map(|diagnostic| diagnostic.rule().to_string())
             .collect::<BTreeSet<_>>()
             .into_iter()
             .collect()
+    }
+
+    /// The installed command's exit code, standard output and standard error for this project.
+    pub(crate) fn run_command(&self) -> (Option<i32>, String, String) {
+        let output = Command::new(env!("CARGO_BIN_EXE_check-rust-standards"))
+            .arg("--root")
+            .arg(self.root())
+            .output()
+            .expect("the checker runs");
+        (
+            output.status.code(),
+            String::from_utf8_lossy(&output.stdout).into_owned(),
+            String::from_utf8_lossy(&output.stderr).into_owned(),
+        )
     }
 }

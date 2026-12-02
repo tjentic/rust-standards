@@ -129,7 +129,7 @@ fn the_domain_may_name_itself_and_do_io_in_tests() {
 }
 
 #[test]
-fn a_test_only_module_file_may_do_io() {
+fn a_test_only_module_file_may_do_io_and_is_left_to_review() {
     let project = Project::application();
     project
         .write(
@@ -141,7 +141,7 @@ fn a_test_only_module_file_may_do_io() {
             "fn load() { let _ = std::fs::read(\"x\"); }\n",
         );
 
-    assert_eq!(project.rules(), ["RS009"]);
+    assert_eq!(project.findings(), Vec::<String>::new());
 }
 
 #[test]
@@ -235,4 +235,154 @@ fn build_output_is_skipped() {
     project.write("target/debug/build/Cargo.toml", "[");
 
     assert_eq!(project.findings(), Vec::<String>::new());
+}
+
+#[test]
+fn main_may_call_one_run_function() {
+    let project = Project::application();
+    project.write(
+        "src/main.rs",
+        "use std::process::ExitCode;\n\nfn main() -> ExitCode {\n    run()\n}\n\n\
+         fn run() -> ExitCode {\n    ExitCode::SUCCESS\n}\n",
+    );
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
+
+#[test]
+fn an_application_dispatches_commands_with_anyhow_in_its_cli_module() {
+    let project = Project::application();
+    project
+        .write("src/lib.rs", &format!("{LIBRARY}pub mod cli;\n"))
+        .write(
+            "src/cli.rs",
+            "use anyhow::Result;\n\npub fn run() -> Result<()> {\n    Ok(())\n}\n",
+        );
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
+
+#[test]
+fn a_module_named_target_is_checked() {
+    let project = Project::application();
+    project
+        .write("src/lib.rs", &format!("{LIBRARY}mod target;\n"))
+        .write("src/target.rs", "mod inner;\n")
+        .write("src/target/inner.rs", "pub(crate) use std::fs;\n");
+
+    assert_eq!(project.findings(), ["src/target/inner.rs:1: RS001"]);
+}
+
+#[test]
+fn only_boxed_errors_must_be_sendable() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        &format!(
+            "{SQLITE}use std::error;\n\
+             fn show(error: &dyn std::error::Error) {{}}\n\
+             fn cause() -> Option<&'static (dyn std::error::Error + 'static)> {{ None }}\n\
+             fn boxed() -> Box<dyn error::Error> {{ todo!(\"later\") }}\n"
+        ),
+    );
+
+    assert_eq!(project.findings(), ["src/sqlite.rs:13: RS006"]);
+}
+
+#[test]
+fn the_domain_may_hold_io_values_and_root_items() {
+    let project = Project::application();
+    project
+        .write("src/lib.rs", &format!("{LIBRARY}pub struct Id;\n"))
+        .write(
+            "src/domain.rs",
+            &format!(
+                "{DOMAIN}use std::io;\nuse crate::Id;\n\
+                 pub struct Failed(io::Error);\n\
+                 pub struct Timestamp(u64);\n\
+                 impl Timestamp {{ pub fn now(ms: u64) -> Self {{ Self(ms) }} }}\n\
+                 fn stamp() -> Timestamp {{ Timestamp::now(0) }}\n\
+                 #[cfg(all(test, unix))]\nmod tests {{\n    \
+                 fn load() {{ let _ = std::fs::read(\"x\"); }}\n}}\n"
+            ),
+        );
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
+
+#[test]
+fn the_domain_may_not_read_io_through_an_imported_module_or_a_macro() {
+    for line in [
+        "use std::io;\nfn read() { let _ = io::stdin(); }",
+        "fn show() -> String { format!(\"{:?}\", std::time::SystemTime::now()) }",
+    ] {
+        let project = Project::application();
+        project.write("src/domain.rs", &format!("{DOMAIN}{line}\n"));
+
+        assert_eq!(project.rules(), ["RS007"], "{line}");
+    }
+}
+
+#[test]
+fn test_support_may_be_named_freely_and_live_in_its_own_file() {
+    let project = Project::application();
+    project
+        .write("tests/it/main.rs", "mod cards;\nmod common;\n")
+        .write("tests/it/common.rs", "")
+        .write(
+            "src/sqlite.rs",
+            &format!("{SQLITE}#[cfg(test)]\nmod support;\n"),
+        )
+        .write("src/sqlite/support.rs", "pub(crate) fn row() {}\n");
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
+
+#[test]
+fn a_path_attribute_may_leave_the_folder() {
+    let project = Project::application();
+    project
+        .write(
+            "src/lib.rs",
+            &format!("{LIBRARY}#[path = \"../generated/schema.rs\"]\nmod schema;\n"),
+        )
+        .write("generated/schema.rs", "mod tables;\n")
+        .write("generated/tables.rs", "pub(crate) use std::fs;\n");
+
+    assert_eq!(project.findings(), ["generated/tables.rs:1: RS001"]);
+}
+
+#[test]
+fn a_library_re_exports_nothing_from_an_inline_module() {
+    let project = Project::application();
+    project
+        .remove("src/main.rs")
+        .write(
+            "Cargo.toml",
+            &MANIFEST.replace("anyhow = \"1\"\n", "").replace(
+                "unreachable_pub = \"warn\"\n",
+                "unreachable_pub = \"warn\"\nmissing_docs = \"warn\"\n",
+            ),
+        )
+        .write(
+            "rust-toolchain.toml",
+            &TOOLCHAIN.replace("\"1.95.0\"", "\"stable\""),
+        )
+        .write(
+            "src/lib.rs",
+            &format!("{LIBRARY}pub mod prelude {{\n    pub use crate::domain::card::Card;\n}}\n"),
+        );
+
+    assert_eq!(project.findings(), ["src/lib.rs:4: RS001"]);
+}
+
+#[test]
+fn an_extension_is_named_for_its_type_not_a_type_argument() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        "use easy_ext::ext;\n#[ext(UtcExt)]\nimpl DateTime<Utc> {\n    fn day(&self) {}\n}\n",
+    );
+
+    assert_eq!(project.rules(), ["RS010"]);
 }

@@ -2,7 +2,7 @@ use easy_ext::ext;
 use proc_macro2::{Span, TokenStream};
 use syn::{
     Attribute, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path, Token, Type,
-    TypeTraitObject, UseTree, Visibility,
+    UseTree, Visibility,
     parse::{Parse, ParseStream},
     punctuated::Punctuated,
     spanned::Spanned,
@@ -33,6 +33,13 @@ pub(super) enum Exposure {
     Public,
     /// `pub(crate) use` and the like.
     Restricted,
+}
+
+/// A `use` declaration with a visibility, which re-exports what it imports.
+pub(super) struct ReExport {
+    pub(super) exposure: Exposure,
+    /// It sits inside an inline module rather than at the file's top level.
+    pub(super) nested: bool,
 }
 
 pub(super) struct MacroCall {
@@ -72,8 +79,9 @@ pub(super) struct Impl {
     pub(super) trait_path: Option<String>,
     /// The implementing type's last path segment, such as `PathBuf` or `Option`.
     pub(super) outer: String,
-    /// Every type name in the implementing type, capitalised: `Option<Handle>` gives `Option`
-    /// and `Handle`, `str` gives `Str` and `[T]` gives `Slice` and `T`.
+    /// The names an extension of the implementing type may take, capitalised: `str` gives
+    /// `Str`, `[T]` gives `Slice`, `DateTime<Utc>` gives `DateTime`, and a standard container
+    /// adds what it holds, so `Option<Handle>` gives `Option` and `Handle`.
     pub(super) names: Vec<String>,
     pub(super) extension: Option<Extension>,
     pub(super) methods: Vec<Located<Method>>,
@@ -89,12 +97,14 @@ pub(super) struct Module {
 /// The facts the source rules read, gathered in one pass over a file.
 #[derive(Default)]
 pub(super) struct Scan {
-    pub(super) uses: Vec<Located<Exposure>>,
-    /// Every path the file names, with `use` trees expanded to full paths.
+    pub(super) re_exports: Vec<Located<ReExport>>,
+    /// Each path a `use` declaration imports, its tree expanded to full paths.
+    pub(super) imports: Vec<Located<ItemPath>>,
+    /// Every other path the file names, as written.
     pub(super) paths: Vec<Located<ItemPath>>,
     pub(super) macros: Vec<Located<MacroCall>>,
-    /// The bounds of each `dyn` type, by path.
-    pub(super) trait_objects: Vec<Located<Vec<String>>>,
+    /// The bounds of each boxed `dyn` type (`Box<dyn …>`), by path.
+    pub(super) boxed_objects: Vec<Located<Vec<String>>>,
     pub(super) types: Vec<Located<TypeItem>>,
     pub(super) impls: Vec<Located<Impl>>,
     pub(super) error_messages: Vec<Located<String>>,
@@ -120,7 +130,7 @@ pub(super) impl Span {
 
 /// Paths as the rules compare them.
 #[ext(PathExt)]
-pub(super) impl Path {
+impl Path {
     /// The segments joined with `::`, without generic arguments.
     fn joined(&self) -> String {
         self.segments
@@ -133,7 +143,7 @@ pub(super) impl Path {
 
 /// Every kind of item's outer attributes.
 #[ext(ItemExt)]
-pub(super) impl Item {
+impl Item {
     fn attributes(&self) -> &[Attribute] {
         match self {
             Item::Const(item) => &item.attrs,
@@ -159,7 +169,8 @@ pub(super) impl Item {
 /// An item's attribute list.
 #[ext(SliceExt)]
 pub(super) impl [Attribute] {
-    /// Whether one of the attributes is `#[test]`, `#[tokio::test]` or `#[cfg(test)]`.
+    /// Whether one of the attributes is `#[test]`, `#[tokio::test]`, `#[cfg(test)]` or a
+    /// `#[cfg(all(…))]` that requires `test`.
     fn marks_test(&self) -> bool {
         self.iter().any(|attribute| {
             let path = attribute.path().joined();
@@ -167,8 +178,8 @@ pub(super) impl [Attribute] {
                 || path.ends_with("::test")
                 || (path == "cfg"
                     && attribute
-                        .parse_args::<Ident>()
-                        .is_ok_and(|word| word == "test"))
+                        .parse_args::<syn::Meta>()
+                        .is_ok_and(|condition| condition.requires_test()))
         })
     }
 
@@ -188,6 +199,22 @@ pub(super) impl [Attribute] {
                     .map(|segment| segment.ident.to_string())
             })
             .collect()
+    }
+}
+
+/// `cfg` conditions.
+#[ext(MetaExt)]
+impl syn::Meta {
+    /// Whether the condition holds only when compiling tests: `test`, or `all(…)` with a
+    /// condition that does.
+    fn requires_test(&self) -> bool {
+        match self {
+            syn::Meta::Path(path) => path.is_ident("test"),
+            syn::Meta::List(list) if list.path.is_ident("all") => list
+                .parse_args_with(Punctuated::<syn::Meta, Token![,]>::parse_terminated)
+                .is_ok_and(|conditions| conditions.iter().any(MetaExt::requires_test)),
+            _ => false,
+        }
     }
 }
 
@@ -217,19 +244,36 @@ impl Parse for VisibleImpl {
     }
 }
 
-/// The type names inside an implementing type.
-#[derive(Default)]
-struct TypeNames(Vec<String>);
+/// Standard containers whose extension may be named for what they hold.
+const CONTAINERS: [&str; 6] = ["Option", "Result", "Vec", "Box", "Rc", "Arc"];
 
-impl<'ast> Visit<'ast> for TypeNames {
-    fn visit_path_segment(&mut self, segment: &'ast syn::PathSegment) {
-        self.0.push(segment.ident.to_string().capitalised());
-        visit::visit_path_segment(self, segment);
-    }
-
-    fn visit_type_slice(&mut self, slice: &'ast syn::TypeSlice) {
-        self.0.push("Slice".to_owned());
-        visit::visit_type_slice(self, slice);
+/// Implementing types, as extension-trait names name them.
+#[ext(TypeExt)]
+impl Type {
+    /// The names an extension of this type may take.
+    fn extension_names(&self) -> Vec<String> {
+        match self {
+            Type::Slice(_) => vec!["Slice".to_owned()],
+            Type::Path(path) => {
+                let Some(last) = path.path.segments.last() else {
+                    return Vec::new();
+                };
+                let mut names = vec![last.ident.to_string().capitalised()];
+                if CONTAINERS.contains(&last.ident.to_string().as_str())
+                    && let syn::PathArguments::AngleBracketed(arguments) = &last.arguments
+                {
+                    for argument in &arguments.args {
+                        if let syn::GenericArgument::Type(inner) = argument {
+                            names.extend(inner.extension_names());
+                        }
+                    }
+                }
+                names
+            }
+            Type::Reference(reference) => reference.elem.extension_names(),
+            Type::Paren(inner) => inner.elem.extension_names(),
+            _ => Vec::new(),
+        }
     }
 }
 
@@ -270,19 +314,19 @@ impl Scanner {
             UseTree::Path(path) => self.use_paths(&join(&path.ident), &path.tree),
             UseTree::Name(name) if name.ident == "self" => {
                 let located = self.located(ItemPath(prefix.to_owned()), name.ident.span());
-                self.scan.paths.push(located);
+                self.scan.imports.push(located);
             }
             UseTree::Name(name) => {
                 let located = self.located(ItemPath(join(&name.ident)), name.ident.span());
-                self.scan.paths.push(located);
+                self.scan.imports.push(located);
             }
             UseTree::Rename(rename) => {
                 let located = self.located(ItemPath(join(&rename.ident)), rename.ident.span());
-                self.scan.paths.push(located);
+                self.scan.imports.push(located);
             }
             UseTree::Glob(glob) => {
                 let located = self.located(ItemPath(prefix.to_owned()), glob.star_token.span);
-                self.scan.paths.push(located);
+                self.scan.imports.push(located);
             }
             UseTree::Group(group) => {
                 for tree in &group.items {
@@ -347,8 +391,12 @@ impl<'ast> Visit<'ast> for Scanner {
             Visibility::Restricted(_) => Some(Exposure::Restricted),
         };
         if let Some(exposure) = exposure {
-            let located = self.located(exposure, item.use_token.span);
-            self.scan.uses.push(located);
+            let value = ReExport {
+                exposure,
+                nested: !self.inline.is_empty(),
+            };
+            let located = self.located(value, item.use_token.span);
+            self.scan.re_exports.push(located);
         }
         self.use_paths("", &item.tree);
     }
@@ -366,21 +414,49 @@ impl<'ast> Visit<'ast> for Scanner {
         };
         let located = self.located(value, call.path.span());
         self.scan.macros.push(located);
+        // Arguments such as `format!("{}", Utc::now())` are expressions the rules must see.
+        if let Ok(arguments) =
+            call.parse_body_with(Punctuated::<syn::Expr, Token![,]>::parse_terminated)
+        {
+            for argument in &arguments {
+                self.visit_expr(argument);
+            }
+        }
         visit::visit_macro(self, call);
     }
 
-    fn visit_type_trait_object(&mut self, object: &'ast TypeTraitObject) {
-        let bounds = object
-            .bounds
-            .iter()
-            .filter_map(|bound| match bound {
-                syn::TypeParamBound::Trait(bound) => Some(bound.path.joined()),
+    fn visit_type_path(&mut self, path: &'ast syn::TypePath) {
+        let boxed = path.path.segments.last().and_then(|last| {
+            let syn::PathArguments::AngleBracketed(arguments) = &last.arguments else {
+                return None;
+            };
+            let first = arguments.args.first()?;
+            match first {
+                syn::GenericArgument::Type(Type::TraitObject(object)) if last.ident == "Box" => {
+                    Some(object)
+                }
+                syn::GenericArgument::Type(Type::Paren(inner)) if last.ident == "Box" => {
+                    match &*inner.elem {
+                        Type::TraitObject(object) => Some(object),
+                        _ => None,
+                    }
+                }
                 _ => None,
-            })
-            .collect();
-        let located = self.located(bounds, object.span());
-        self.scan.trait_objects.push(located);
-        visit::visit_type_trait_object(self, object);
+            }
+        });
+        if let Some(object) = boxed {
+            let bounds = object
+                .bounds
+                .iter()
+                .filter_map(|bound| match bound {
+                    syn::TypeParamBound::Trait(bound) => Some(bound.path.joined()),
+                    _ => None,
+                })
+                .collect();
+            let located = self.located(bounds, object.span());
+            self.scan.boxed_objects.push(located);
+        }
+        visit::visit_type_path(self, path);
     }
 
     fn visit_item_struct(&mut self, item: &'ast syn::ItemStruct) {
@@ -418,8 +494,6 @@ impl<'ast> Visit<'ast> for Scanner {
                     .map(|name| name.to_string()),
                 line: attribute.span().line(),
             });
-        let mut names = TypeNames::default();
-        names.visit_type(&item.self_ty);
         let outer = match &*item.self_ty {
             Type::Path(path) => path
                 .path
@@ -432,7 +506,7 @@ impl<'ast> Visit<'ast> for Scanner {
         let value = Impl {
             trait_path: item.trait_.as_ref().map(|(_, path, _)| path.joined()),
             outer,
-            names: names.0,
+            names: item.self_ty.extension_names(),
             extension,
             methods: self.methods(item),
         };

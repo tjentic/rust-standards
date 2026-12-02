@@ -47,5 +47,8 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --workspace --all-features
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo run --locked --quiet --manifest-path (Join-Path $env:GITHUB_WORKSPACE 'Cargo.toml') -p check-rust-standards -- --root .
+          $project = Get-Location
+          # From the repository, so the checker builds with its own pinned toolchain.
+          Set-Location $env:GITHUB_WORKSPACE
+          cargo run --locked --quiet -p check-rust-standards -- --root $project
           exit $LASTEXITCODE

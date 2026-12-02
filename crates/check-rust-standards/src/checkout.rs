@@ -1,15 +1,18 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
     fs, io,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
-use cargo_toml::{Dependency, DepsSet, LintLevel, Manifest};
+use cargo_toml::{Dependency, DepsSet, LintLevel};
 use easy_ext::ext;
 use serde::Deserialize;
 
 use crate::domain::{
-    package::{Clippy, Document, GitDependency, Level, Lint, Lints, Package, Toolchain},
+    package::{
+        Channel, Clippy, Document, GitDependency, Level, Lint, Lints, Manifest, Minor, Package,
+        Revision, Toolchain,
+    },
     project::Project,
     source::{Crate, Declaration, Source},
 };
@@ -86,35 +89,92 @@ struct ClippyFile {
     allow_unwrap_in_tests: Option<bool>,
 }
 
-/// A package's crates and the files they may hold.
-struct Crates<'a> {
-    files: &'a BTreeSet<PathBuf>,
-    roots: BTreeSet<PathBuf>,
+/// The project's files, relative to its root.
+struct Files(BTreeSet<PathBuf>);
+
+impl Files {
+    fn contains(&self, path: &Path) -> bool {
+        self.0.contains(path)
+    }
+
+    /// The first of `names` in `folder` or the nearest folder above it.
+    fn nearest(&self, folder: &Path, names: &[&str]) -> Option<PathBuf> {
+        folder.ancestors().find_map(|parent| {
+            names
+                .iter()
+                .map(|name| parent.join(name))
+                .find(|path| self.contains(path))
+        })
+    }
+
+    fn manifests(&self) -> impl Iterator<Item = &PathBuf> {
+        self.0.iter().filter(|path| path.ends_with("Cargo.toml"))
+    }
+
+    /// The `.rs` files under `folder`.
+    fn rust_under<'a>(&'a self, folder: &'a Path) -> impl Iterator<Item = &'a PathBuf> {
+        self.0.iter().filter(move |path| {
+            path.starts_with(folder) && path.extension().is_some_and(|extension| extension == "rs")
+        })
+    }
 }
 
-impl Crates<'_> {
-    /// The file holding the module `declaration` names in `parent`, if it exists.
-    fn file_of(&self, parent: &Path, declaration: &Declaration) -> Option<PathBuf> {
-        let folder = parent.parent().unwrap_or(Path::new(""));
-        let candidates = if let Some(path) = &declaration.path {
-            vec![folder.join(path)]
+/// A file in a crate's module tree, waiting to be read.
+struct Pending {
+    path: PathBuf,
+    module: Vec<String>,
+    test_only: bool,
+    /// The file's child modules live in its own folder, as a crate root's or `mod.rs`'s do.
+    owns_folder: bool,
+}
+
+/// Paths written in Rust source, such as a `#[path]` attribute's.
+#[ext(PathExt)]
+impl Path {
+    /// The path with `.` and `..` folded away, as a key into the project's files.
+    fn folded(&self) -> PathBuf {
+        let mut folded = PathBuf::new();
+        for component in self.components() {
+            match component {
+                Component::ParentDir => {
+                    folded.pop();
+                }
+                Component::Normal(name) => folded.push(name),
+                _ => {}
+            }
+        }
+        folded
+    }
+}
+
+impl Pending {
+    /// Where the module `declaration` names in this file lives, if the file exists, and whether
+    /// that file owns its folder.
+    fn child(&self, files: &Files, declaration: &Declaration) -> Option<(PathBuf, bool)> {
+        let folder = self.path.parent().unwrap_or(Path::new(""));
+        let mut base = if self.owns_folder {
+            folder.to_path_buf()
         } else {
-            let owns_folder = parent.file_name().is_some_and(|name| name == "mod.rs")
-                || self.roots.contains(parent);
-            let mut base = if owns_folder {
-                folder.to_path_buf()
-            } else {
-                folder.join(parent.file_stem().unwrap_or_default())
-            };
-            base.extend(&declaration.inline);
-            vec![
-                base.join(format!("{}.rs", declaration.name)),
-                base.join(&declaration.name).join("mod.rs"),
-            ]
+            folder.join(self.path.file_stem().unwrap_or_default())
         };
-        candidates
-            .into_iter()
-            .find(|path| self.files.contains(path))
+        if let Some(path) = &declaration.path {
+            let written = if declaration.inline.is_empty() {
+                folder.join(path)
+            } else {
+                base.extend(&declaration.inline);
+                base.join(path)
+            };
+            let path = written.folded();
+            return files.contains(&path).then_some((path, true));
+        }
+        base.extend(&declaration.inline);
+        let file = base.join(format!("{}.rs", declaration.name));
+        let module_rs = base.join(&declaration.name).join("mod.rs");
+        if files.contains(&file) {
+            Some((file, false))
+        } else {
+            files.contains(&module_rs).then_some((module_rs, true))
+        }
     }
 }
 
@@ -131,45 +191,38 @@ impl Checkout {
         Ok(Self { root })
     }
 
-    /// The project's packages and the source files of their crates.
+    /// The project's manifests, packages and the source files of their crates.
     pub fn read(&self) -> Result<Project, ReadError> {
         let files = self.files()?;
-        let mut manifests = BTreeMap::new();
-        for path in files.iter().filter(|path| path.ends_with("Cargo.toml")) {
+        let mut cargo = BTreeMap::new();
+        let mut manifests = Vec::new();
+        for path in files.manifests() {
             let folder = path.parent().unwrap_or(Path::new("")).to_path_buf();
-            manifests.insert(folder, (self.document(path)?, self.manifest(path)?));
+            let file = self.document(path)?;
+            manifests.push(Manifest {
+                git_dependencies: self.written(path)?.git_dependencies(),
+                file: file.clone(),
+            });
+            cargo.insert(folder, (file, self.manifest(path)?));
         }
-        // Each package's workspace root, if it is in a workspace.
-        let workspaces: BTreeMap<&PathBuf, Option<&Path>> = manifests
-            .keys()
-            .map(|folder| {
-                let root = folder.ancestors().find(|parent| {
-                    manifests
-                        .get(*parent)
-                        .is_some_and(|(_, manifest)| manifest.workspace.is_some())
-                });
-                (folder, root)
-            })
-            .collect();
-        let pinned_workspaces: BTreeSet<&Path> = manifests
-            .iter()
-            .filter(|(_, (_, manifest))| manifest.package.is_some() && !manifest.bin.is_empty())
-            .filter_map(|(folder, _)| workspaces[folder])
-            .collect();
         let mut packages = Vec::new();
         let mut sources = Vec::new();
-        for (folder, (document, manifest)) in &manifests {
+        for (folder, (file, manifest)) in &cargo {
             let Some(package) = &manifest.package else {
                 continue;
             };
-            let workspace = workspaces[folder];
+            let workspace = folder.ancestors().find(|root| {
+                cargo
+                    .get(*root)
+                    .and_then(|(_, manifest)| manifest.workspace.as_ref())
+                    .is_some_and(|workspace| workspace.includes(root, folder))
+            });
             let application = !manifest.bin.is_empty();
             packages.push(Package {
-                manifest: document.clone(),
+                manifest: file.clone(),
                 name: package.name.clone(),
                 application,
-                pinned: application
-                    || workspace.is_some_and(|root| pinned_workspaces.contains(root)),
+                workspace: workspace.map(Path::to_path_buf),
                 edition: package
                     .edition
                     .get()
@@ -178,34 +231,34 @@ impl Checkout {
                 rust_version: package
                     .rust_version
                     .as_ref()
-                    .and_then(|version| version.get().ok().cloned()),
+                    .and_then(|version| version.get().ok())
+                    .and_then(|version| Minor::parse(version)),
                 dependencies: manifest.dependencies.keys().cloned().collect(),
-                git_dependencies: manifest.git_dependencies(),
                 lints: manifest.lint_settings(),
                 toolchain: self.toolchain(&files, folder)?,
                 clippy: self.clippy(&files, folder)?,
-                member_of: workspace
-                    .filter(|root| root != folder)
-                    .map(Path::to_path_buf),
-                tests: files
-                    .iter()
-                    .filter(|path| {
-                        path.starts_with(folder.join("tests"))
-                            && path.extension().is_some_and(|extension| extension == "rs")
-                    })
-                    .cloned()
-                    .collect(),
+                tests: files.rust_under(&folder.join("tests")).cloned().collect(),
             });
             sources.extend(self.sources(&files, folder, manifest, application)?);
         }
-        Ok(Project::new(packages, sources))
+        Ok(Project::new(manifests, packages, sources))
     }
 
-    /// The files Git tracks or would track, or every file outside Git, without build output.
-    fn files(&self) -> Result<BTreeSet<PathBuf>, ReadError> {
+    /// The files Git tracks or would track, or every file outside Git, without Git's own folder
+    /// and Cargo's build output.
+    fn files(&self) -> Result<Files, ReadError> {
         let mut files = BTreeSet::new();
         let walk = ignore::WalkBuilder::new(&self.root)
-            .filter_entry(|entry| entry.file_name() != "target")
+            .hidden(false)
+            .filter_entry(|entry| {
+                let name = entry.file_name();
+                let build_output = name == "target"
+                    && entry
+                        .path()
+                        .parent()
+                        .is_some_and(|parent| parent.join("Cargo.toml").is_file());
+                name != ".git" && !build_output
+            })
             .build();
         for entry in walk {
             let entry = entry.map_err(ReadError::List)?;
@@ -217,7 +270,7 @@ impl Checkout {
                 files.insert(relative.to_path_buf());
             }
         }
-        Ok(files)
+        Ok(Files(files))
     }
 
     fn text(&self, path: &Path) -> Result<String, ReadError> {
@@ -231,8 +284,20 @@ impl Checkout {
         Ok(Document::new(path.to_path_buf(), self.text(path)?))
     }
 
-    fn manifest(&self, path: &Path) -> Result<Manifest, ReadError> {
-        Manifest::from_path(self.root.join(path)).map_err(|source| ReadError::Manifest {
+    /// The manifest with workspace inheritance resolved and targets discovered.
+    fn manifest(&self, path: &Path) -> Result<cargo_toml::Manifest, ReadError> {
+        cargo_toml::Manifest::from_path(self.root.join(path)).map_err(|source| {
+            ReadError::Manifest {
+                path: path.to_path_buf(),
+                source,
+            }
+        })
+    }
+
+    /// The manifest as written, so each dependency is reported where it is declared.
+    fn written(&self, path: &Path) -> Result<cargo_toml::Manifest, ReadError> {
+        let text = self.text(path)?;
+        cargo_toml::Manifest::from_str(&text).map_err(|source| ReadError::Manifest {
             path: path.to_path_buf(),
             source,
         })
@@ -245,39 +310,21 @@ impl Checkout {
         })
     }
 
-    /// The first of `names` in `folder` or the nearest folder above it.
-    fn nearest(files: &BTreeSet<PathBuf>, folder: &Path, names: &[&str]) -> Option<PathBuf> {
-        folder.ancestors().find_map(|parent| {
-            names
-                .iter()
-                .map(|name| parent.join(name))
-                .find(|path| files.contains(path))
-        })
-    }
-
-    fn toolchain(
-        &self,
-        files: &BTreeSet<PathBuf>,
-        folder: &Path,
-    ) -> Result<Option<Toolchain>, ReadError> {
-        let Some(path) = Self::nearest(files, folder, &["rust-toolchain.toml"]) else {
+    fn toolchain(&self, files: &Files, folder: &Path) -> Result<Option<Toolchain>, ReadError> {
+        let Some(path) = files.nearest(folder, &["rust-toolchain.toml"]) else {
             return Ok(None);
         };
         let settings: ToolchainFile = self.settings(&path)?;
         Ok(Some(Toolchain {
             file: self.document(&path)?,
-            channel: settings.toolchain.channel,
+            channel: settings.toolchain.channel.as_deref().map(Channel::parse),
             components: settings.toolchain.components,
             profile: settings.toolchain.profile,
         }))
     }
 
-    fn clippy(
-        &self,
-        files: &BTreeSet<PathBuf>,
-        folder: &Path,
-    ) -> Result<Option<Clippy>, ReadError> {
-        let Some(path) = Self::nearest(files, folder, &["clippy.toml", ".clippy.toml"]) else {
+    fn clippy(&self, files: &Files, folder: &Path) -> Result<Option<Clippy>, ReadError> {
+        let Some(path) = files.nearest(folder, &["clippy.toml", ".clippy.toml"]) else {
             return Ok(None);
         };
         let settings: ClippyFile = self.settings(&path)?;
@@ -291,9 +338,9 @@ impl Checkout {
     /// and integration tests.
     fn sources(
         &self,
-        files: &BTreeSet<PathBuf>,
+        files: &Files,
         folder: &Path,
-        manifest: &Manifest,
+        manifest: &cargo_toml::Manifest,
         application: bool,
     ) -> Result<Vec<Source>, ReadError> {
         let target = |path: &Option<String>| path.as_deref().map(|path| folder.join(path));
@@ -302,8 +349,8 @@ impl Checkout {
             .lib
             .as_ref()
             .and_then(|product| target(&product.path))
-            .or_else(|| Some(folder.join("src/lib.rs")));
-        starts.extend(library.map(|path| (path, Crate::Library)));
+            .unwrap_or_else(|| folder.join("src/lib.rs"));
+        starts.push((library, Crate::Library));
         starts.extend(
             manifest
                 .bin
@@ -319,36 +366,44 @@ impl Checkout {
                 .map(|path| (path, Crate::Test)),
         );
         starts.retain(|(path, _)| files.contains(path));
-        let crates = Crates {
-            files,
-            roots: starts.iter().map(|(path, _)| path.clone()).collect(),
-        };
 
         let mut found = Vec::new();
-        for (start, kind) in &starts {
-            let mut pending = vec![(start.clone(), Vec::new(), *kind == Crate::Test)];
+        for (start, kind) in starts {
+            let mut pending = vec![Pending {
+                path: start,
+                module: Vec::new(),
+                test_only: kind == Crate::Test,
+                owns_folder: true,
+            }];
             let mut seen = BTreeSet::new();
-            while let Some((path, module, test_only)) = pending.pop() {
-                if !seen.insert(path.clone()) {
+            while let Some(file) = pending.pop() {
+                if !seen.insert(file.path.clone()) {
                     continue;
                 }
-                let text = self.text(&path)?;
+                let text = self.text(&file.path)?;
                 let syntax = syn::parse_file(&text).map_err(|source| ReadError::Rust {
-                    path: path.clone(),
+                    path: file.path.clone(),
                     source,
                 })?;
-                let source =
-                    Source::new(path.clone(), *kind, module, test_only, application, syntax);
+                let source = Source::new(
+                    file.path.clone(),
+                    kind,
+                    file.module.clone(),
+                    file.test_only,
+                    application,
+                    syntax,
+                );
                 for declaration in source.declarations() {
-                    if let Some(child) = crates.file_of(&path, &declaration) {
-                        let mut module = source.module().to_vec();
+                    if let Some((path, owns_folder)) = file.child(files, &declaration) {
+                        let mut module = file.module.clone();
                         module.extend(declaration.inline.iter().cloned());
                         module.push(declaration.name.clone());
-                        pending.push((
-                            child,
+                        pending.push(Pending {
+                            path,
                             module,
-                            source.is_test_only() || declaration.test_only,
-                        ));
+                            test_only: file.test_only || declaration.test_only,
+                            owns_folder,
+                        });
                     }
                 }
                 found.push(source);
@@ -358,10 +413,30 @@ impl Checkout {
     }
 }
 
+/// A `[workspace]` table's membership.
+#[ext(WorkspaceExt)]
+impl cargo_toml::Workspace {
+    /// Whether the workspace rooted at `root` has the package in `folder` as a member: the root
+    /// package itself, or one its `members` globs match and its `exclude` paths do not.
+    fn includes(&self, root: &Path, folder: &Path) -> bool {
+        if root == folder {
+            return true;
+        }
+        let Ok(relative) = folder.strip_prefix(root) else {
+            return false;
+        };
+        let excluded = self.exclude.iter().any(|path| relative.starts_with(path));
+        let member = self.members.iter().any(|pattern| {
+            globset::Glob::new(pattern).is_ok_and(|glob| glob.compile_matcher().is_match(relative))
+        });
+        member && !excluded
+    }
+}
+
 /// What a Cargo manifest says about the rules' subjects.
 #[ext(ManifestExt)]
-impl Manifest {
-    /// Every dependency the manifest fetches from Git, in any table.
+impl cargo_toml::Manifest {
+    /// Every dependency the manifest fetches from Git, in any table, patches included.
     fn git_dependencies(&self) -> Vec<GitDependency> {
         let mut tables: Vec<&DepsSet> = vec![
             &self.dependencies,
@@ -378,6 +453,7 @@ impl Manifest {
         if let Some(workspace) = &self.workspace {
             tables.push(&workspace.dependencies);
         }
+        tables.extend(self.patch.values());
         tables
             .into_iter()
             .flatten()
@@ -386,7 +462,7 @@ impl Manifest {
                     detail.git.as_ref().map(|repository| GitDependency {
                         name: name.clone(),
                         repository: repository.clone(),
-                        rev: detail.rev.clone(),
+                        rev: detail.rev.clone().map(Revision::new),
                     })
                 }
                 _ => None,

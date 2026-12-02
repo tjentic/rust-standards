@@ -1,9 +1,8 @@
 use std::{
     collections::HashMap,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
+    str::FromStr,
 };
-
-use easy_ext::ext;
 
 use super::diagnostic::{Diagnostic, Rule};
 
@@ -21,6 +20,10 @@ impl Document {
 
     pub(crate) fn path(&self) -> &Path {
         &self.path
+    }
+
+    fn folder(&self) -> &Path {
+        self.path.parent().unwrap_or(Path::new(""))
     }
 
     /// The first line that mentions `needle`, or 1.
@@ -66,11 +69,62 @@ pub(crate) struct Lint {
 /// The lint table, by tool (`rust`, `clippy`) and lint name.
 pub(crate) type Lints = HashMap<(String, String), Lint>;
 
+/// A Rust minor release, such as `1.95`, as `rust-version` names it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub(crate) struct Minor {
+    major: u64,
+    minor: u64,
+}
+
+impl Minor {
+    /// `X.Y`, without an operator or patch number.
+    pub(crate) fn parse(text: &str) -> Option<Self> {
+        if !text.starts_with(|first: char| first.is_ascii_digit()) {
+            return None;
+        }
+        let comparator = semver::Comparator::from_str(text).ok()?;
+        let plain = comparator.op == semver::Op::Caret
+            && comparator.patch.is_none()
+            && comparator.pre.is_empty();
+        Some(Self {
+            major: comparator.major,
+            minor: comparator.minor.filter(|_| plain)?,
+        })
+    }
+}
+
+/// The channel a `rust-toolchain.toml` selects.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum Channel {
+    Stable,
+    /// An exact `X.Y.Z` release.
+    Release(Minor),
+    /// Anything else, such as `nightly` or `1.95`.
+    Other,
+}
+
+impl Channel {
+    pub(crate) fn parse(text: &str) -> Self {
+        if text == "stable" {
+            return Self::Stable;
+        }
+        match semver::Version::parse(text) {
+            Ok(version) if version.pre.is_empty() && version.build.is_empty() => {
+                Self::Release(Minor {
+                    major: version.major,
+                    minor: version.minor,
+                })
+            }
+            _ => Self::Other,
+        }
+    }
+}
+
 /// The `rust-toolchain.toml` that applies to a package.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Toolchain {
     pub(crate) file: Document,
-    pub(crate) channel: Option<String>,
+    pub(crate) channel: Option<Channel>,
     pub(crate) components: Vec<String>,
     pub(crate) profile: Option<String>,
 }
@@ -82,12 +136,54 @@ pub(crate) struct Clippy {
     pub(crate) allows_unwrap_in_tests: bool,
 }
 
+/// A Git revision a dependency names.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Revision(String);
+
+impl Revision {
+    pub(crate) fn new(text: String) -> Self {
+        Self(text)
+    }
+
+    /// Whether the revision is a full commit rather than a short hash, branch or tag.
+    fn is_commit(&self) -> bool {
+        self.0.len() == 40 && self.0.bytes().all(|byte| byte.is_ascii_hexdigit())
+    }
+}
+
 /// A dependency fetched from a Git repository.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct GitDependency {
     pub(crate) name: String,
     pub(crate) repository: String,
-    pub(crate) rev: Option<String>,
+    pub(crate) rev: Option<Revision>,
+}
+
+/// A `Cargo.toml` and the Git dependencies written in it, workspace tables and patches included.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Manifest {
+    pub(crate) file: Document,
+    pub(crate) git_dependencies: Vec<GitDependency>,
+}
+
+impl Manifest {
+    /// Each Git dependency not pinned to a full commit.
+    pub(crate) fn diagnostics(&self) -> Vec<Diagnostic> {
+        self.git_dependencies
+            .iter()
+            .filter(|dependency| !dependency.rev.as_ref().is_some_and(Revision::is_commit))
+            .map(|dependency| {
+                self.file.diagnostic(
+                    &dependency.repository,
+                    Rule::GitPin,
+                    format!(
+                        "pin git dependency {} to a full commit with rev",
+                        dependency.name
+                    ),
+                )
+            })
+            .collect()
+    }
 }
 
 /// A Cargo package as its files on disk configure it.
@@ -95,20 +191,18 @@ pub(crate) struct GitDependency {
 pub(crate) struct Package {
     pub(crate) manifest: Document,
     pub(crate) name: String,
-    /// The package builds a binary.
+    /// The package has a binary target.
     pub(crate) application: bool,
-    /// A package in its workspace builds a binary, so the workspace pins its toolchain exactly.
-    pub(crate) pinned: bool,
+    /// The folder of the workspace root whose members include the package, if any.
+    pub(crate) workspace: Option<PathBuf>,
     pub(crate) edition: Option<String>,
-    pub(crate) rust_version: Option<String>,
+    /// `rust-version`, if it names a minor.
+    pub(crate) rust_version: Option<Minor>,
     /// The names of its normal dependencies.
     pub(crate) dependencies: Vec<String>,
-    pub(crate) git_dependencies: Vec<GitDependency>,
     pub(crate) lints: Lints,
     pub(crate) toolchain: Option<Toolchain>,
     pub(crate) clippy: Option<Clippy>,
-    /// The workspace root's folder, when the package is a member in another folder.
-    pub(crate) member_of: Option<PathBuf>,
     /// The `.rs` files under its `tests` folder.
     pub(crate) tests: Vec<PathBuf>,
 }
@@ -123,12 +217,14 @@ const REQUIRED_LINTS: [(&str, &str, Level); 6] = [
 ];
 
 impl Package {
-    fn directory(&self) -> &Path {
-        self.manifest.path().parent().unwrap_or(Path::new(""))
+    fn folder(&self) -> &Path {
+        self.manifest.folder()
     }
 
     /// Every breach in the package's manifest, toolchain, lint settings and test layout.
-    pub(crate) fn diagnostics(&self) -> Vec<Diagnostic> {
+    /// `pinned` says whether its toolchain must be an exact release, which holds when the
+    /// package, or another member of its workspace, builds a binary.
+    pub(crate) fn diagnostics(&self, pinned: bool) -> Vec<Diagnostic> {
         let mut found = Vec::new();
         if self.edition.as_deref() != Some("2024") {
             found.push(self.manifest.diagnostic(
@@ -137,7 +233,7 @@ impl Package {
                 r#"set edition = "2024""#,
             ));
         }
-        found.extend(self.toolchain_diagnostics());
+        found.extend(self.toolchain_diagnostics(pinned));
         found.extend(self.lint_diagnostics());
         if !self
             .clippy
@@ -162,30 +258,26 @@ impl Package {
                 "a library returns its own errors; drop anyhow",
             ));
         }
-        for dependency in &self.git_dependencies {
-            if !dependency.rev.as_deref().is_some_and(str::is_commit) {
-                found.push(self.manifest.diagnostic(
-                    &dependency.repository,
-                    Rule::GitPin,
-                    format!(
-                        "pin git dependency {} to a full commit with rev",
-                        dependency.name
-                    ),
-                ));
-            }
-        }
-        if let Some(workspace) = &self.member_of {
+        if let Some(workspace) = self
+            .workspace
+            .as_deref()
+            .filter(|root| *root != self.folder())
+        {
             let expected = workspace.join("crates").join(&self.name);
-            if self.directory() != expected {
+            if self.folder() != expected {
+                let shown = expected
+                    .components()
+                    .filter_map(|component| match component {
+                        Component::Normal(name) => Some(name.to_string_lossy()),
+                        _ => None,
+                    })
+                    .collect::<Vec<_>>()
+                    .join("/");
                 found.push(Diagnostic::new(
                     self.manifest.path(),
                     1,
                     Rule::WorkspaceLayout,
-                    format!(
-                        "place workspace crate {} at {}",
-                        self.name,
-                        expected.display()
-                    ),
+                    format!("place workspace crate {} at {shown}", self.name),
                 ));
             }
         }
@@ -193,10 +285,9 @@ impl Package {
         found
     }
 
-    fn toolchain_diagnostics(&self) -> Vec<Diagnostic> {
+    fn toolchain_diagnostics(&self, pinned: bool) -> Vec<Diagnostic> {
         let mut found = Vec::new();
-        let minor = self.rust_version.as_deref().and_then(str::minor_version);
-        if minor.is_none() {
+        if self.rust_version.is_none() {
             found.push(self.manifest.diagnostic(
                 "rust-version",
                 Rule::RustVersion,
@@ -213,33 +304,30 @@ impl Package {
             return found;
         };
         let file = &toolchain.file;
-        let channel = toolchain.channel.as_deref().unwrap_or_default();
-        let exact = channel.release_minor();
-        if self.pinned {
-            match (exact, minor) {
-                (None, _) => found.push(file.diagnostic(
-                    "channel",
-                    Rule::Toolchain,
-                    "pin an application's channel to an exact X.Y.Z release",
-                )),
-                (Some(pin), Some(version)) if pin != version => {
+        match (&toolchain.channel, pinned) {
+            (Some(Channel::Release(pin)), true) => {
+                if self.application && self.rust_version.is_some_and(|version| version != *pin) {
                     found.push(self.manifest.diagnostic(
                         "rust-version",
                         Rule::RustVersion,
                         format!(
                             r#"set rust-version to "{}.{}", the channel's minor"#,
-                            pin.0, pin.1
+                            pin.major, pin.minor
                         ),
                     ));
                 }
-                _ => {}
             }
-        } else if channel != "stable" {
-            found.push(file.diagnostic(
+            (_, true) => found.push(file.diagnostic(
+                "channel",
+                Rule::Toolchain,
+                "pin an application's channel to an exact X.Y.Z release",
+            )),
+            (Some(Channel::Stable), false) => {}
+            (_, false) => found.push(file.diagnostic(
                 "channel",
                 Rule::Toolchain,
                 r#"track channel = "stable" in a library"#,
-            ));
+            )),
         }
         if !["clippy", "rustfmt"].iter().all(|component| {
             toolchain
@@ -296,11 +384,12 @@ impl Package {
     }
 
     fn integration_layout(&self) -> Vec<Diagnostic> {
+        let tests = self.folder().join("tests");
         self.tests
             .iter()
             .filter(|path| {
                 let parts = path
-                    .strip_prefix(self.directory().join("tests"))
+                    .strip_prefix(&tests)
                     .map(|inner| inner.iter().collect::<Vec<_>>())
                     .unwrap_or_default();
                 parts.len() == 1 || (parts.len() == 2 && parts[1] == "main.rs" && parts[0] != "it")
@@ -317,27 +406,44 @@ impl Package {
     }
 }
 
-/// Version and revision text in Cargo and rustup files.
-#[ext(StrExt)]
-impl str {
-    /// Whether this is a full 40-character Git commit.
-    fn is_commit(&self) -> bool {
-        self.len() == 40
-            && self
-                .bytes()
-                .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_minor_is_two_plain_numbers() {
+        assert_eq!(
+            Minor::parse("1.95"),
+            Some(Minor {
+                major: 1,
+                minor: 95
+            })
+        );
+        for text in ["1", "1.95.0", "^1.95", ">=1.95", "1.95-beta", "x"] {
+            assert_eq!(Minor::parse(text), None, "{text}");
+        }
     }
 
-    /// `X.Y` as numbers.
-    fn minor_version(&self) -> Option<(u32, u32)> {
-        let (major, minor) = self.split_once('.')?;
-        Some((major.parse().ok()?, minor.parse().ok()?))
+    #[test]
+    fn a_channel_is_stable_an_exact_release_or_other() {
+        assert_eq!(Channel::parse("stable"), Channel::Stable);
+        assert_eq!(
+            Channel::parse("1.95.0"),
+            Channel::Release(Minor {
+                major: 1,
+                minor: 95
+            })
+        );
+        for text in ["1.95", "nightly", "1.95.0-beta.1"] {
+            assert_eq!(Channel::parse(text), Channel::Other, "{text}");
+        }
     }
 
-    /// The minor of an exact `X.Y.Z` release.
-    fn release_minor(&self) -> Option<(u32, u32)> {
-        let (version, patch) = self.rsplit_once('.')?;
-        patch.parse::<u32>().ok()?;
-        version.minor_version()
+    #[test]
+    fn a_commit_is_forty_hexadecimal_digits_in_either_case() {
+        assert!(Revision::new("a".repeat(40)).is_commit());
+        assert!(Revision::new("A".repeat(40)).is_commit());
+        assert!(!Revision::new("a".repeat(7)).is_commit());
+        assert!(!Revision::new("main".to_owned()).is_commit());
     }
 }

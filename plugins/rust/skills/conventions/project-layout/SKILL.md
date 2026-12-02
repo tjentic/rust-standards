@@ -42,8 +42,8 @@ crates/
 - One package: logic in `lib.rs`, a thin `main.rs`. Split into a workspace only for a concrete reason (compile
   parallelism, isolating a heavy dependency, a second binary, publishing), by subsystem, never by layer. Why:
   a crate is the compile unit, and a layer chain builds serially. Source: the Book ch. 12; matklad, "Fast Rust
-  Builds". `check-rust-standards` checks that `main.rs` holds only imports, module declarations and `main`
-  (RS002).
+  Builds". `check-rust-standards` checks that `main.rs` holds only imports, module declarations, `main` and
+  `run` (RS002).
 - Workspace crates sit flat in `crates/<crate-name>/`, each folder named exactly as its crate; only published
   crates take the project prefix. Why: Cargo's crate namespace is flat, and a folder tree drifts from it.
   Source: matklad, "Large Rust Workspaces"; rust-analyzer, zed. Checked by `check-rust-standards` (RS107).

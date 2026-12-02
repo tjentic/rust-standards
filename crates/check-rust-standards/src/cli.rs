@@ -1,13 +1,13 @@
 use std::{
-    error::Error,
     io::{self, Write},
     path::PathBuf,
     process::ExitCode,
 };
 
+use anyhow::Result;
 use clap::Parser;
 
-use crate::checkout::{Checkout, OpenError, ReadError};
+use crate::{checkout::Checkout, domain::diagnostic::Diagnostic};
 
 /// Check a Rust project against the Rust standards that need no judgment.
 ///
@@ -21,25 +21,17 @@ struct Arguments {
     root: PathBuf,
 }
 
-/// Why the check could not run.
-#[derive(Debug, thiserror::Error)]
-enum CheckError {
-    #[error(transparent)]
-    Open(#[from] OpenError),
-    #[error(transparent)]
-    Read(#[from] ReadError),
+impl Arguments {
+    fn check(&self) -> Result<Vec<Diagnostic>> {
+        Ok(Checkout::open(&self.root)?.read()?.diagnostics())
+    }
 }
 
 /// Run the command with the process's arguments.
 pub fn run() -> ExitCode {
-    let arguments = Arguments::parse();
-    let checked = Checkout::open(&arguments.root)
-        .map_err(CheckError::from)
-        .and_then(|checkout| Ok(checkout.read()?));
     // A failed write is ignored: the exit status still reports the outcome.
-    match checked {
-        Ok(project) => {
-            let diagnostics = project.diagnostics();
+    match Arguments::parse().check() {
+        Ok(diagnostics) => {
             let mut out = io::stdout().lock();
             for diagnostic in &diagnostics {
                 let _ = writeln!(out, "{diagnostic}");
@@ -51,13 +43,7 @@ pub fn run() -> ExitCode {
             }
         }
         Err(error) => {
-            let mut causes = vec![error.to_string()];
-            let mut cause = error.source();
-            while let Some(inner) = cause {
-                causes.push(inner.to_string());
-                cause = inner.source();
-            }
-            let _ = writeln!(io::stderr().lock(), "{}", causes.join(": "));
+            let _ = writeln!(io::stderr().lock(), "{error:#}");
             ExitCode::from(2)
         }
     }

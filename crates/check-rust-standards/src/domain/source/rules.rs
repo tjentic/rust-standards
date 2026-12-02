@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use syn::{Item, spanned::Spanned};
 
@@ -8,9 +8,15 @@ use super::{
 };
 use crate::domain::diagnostic::{Diagnostic, Rule};
 
-const ERROR_TRAITS: [&str; 3] = ["Error", "std::error::Error", "core::error::Error"];
 const DEREF_TRAITS: [&str; 4] = ["Deref", "DerefMut", "std::ops::Deref", "std::ops::DerefMut"];
 const BUCKET_MODULES: [&str; 4] = ["shared", "common", "application", "infrastructure"];
+/// Values the I/O modules define that a domain may hold, such as an error a port returns.
+const IO_VALUES: [&str; 4] = [
+    "std::io::Error",
+    "std::io::ErrorKind",
+    "std::io::Result",
+    "std::process::ExitCode",
+];
 /// Owned types, each with the borrowed form an extension should extend instead.
 const OWNED_FORMS: [(&str, &str); 5] = [
     ("String", "str"),
@@ -61,44 +67,84 @@ const IO_CRATES: [&str; 30] = [
     "wait_timeout",
     "walkdir",
 ];
+/// Types whose `now` reads the clock. jiff's `Timestamp` and `Zoned` count only by their full
+/// path, since a domain may name its own `Timestamp`.
 const CLOCKS: [&str; 7] = [
     "SystemTime",
     "Instant",
     "Utc",
     "Local",
     "OffsetDateTime",
-    "Timestamp",
-    "Zoned",
+    "jiff::Timestamp",
+    "jiff::Zoned",
 ];
 const PRINT_MACROS: [&str; 5] = ["print", "println", "eprint", "eprintln", "dbg"];
 const MESSAGE_PUNCTUATION: [char; 6] = ['.', '!', '?', ';', ':', ','];
 
 impl ItemPath {
-    /// Why the domain may not name this path, if it may not.
-    fn domain_breach(&self) -> Option<String> {
+    /// Whether the path names the standard `Error` trait.
+    fn is_error_trait(&self) -> bool {
+        matches!(
+            self.as_str(),
+            "Error" | "error::Error" | "std::error::Error" | "core::error::Error"
+        )
+    }
+
+    /// The path with its first segment replaced by the full path a `use` gave it, if any.
+    fn resolved(&self, imports: &HashMap<&str, &str>) -> ItemPath {
+        let path = self.as_str();
+        let (first, rest) = path.split_once("::").unwrap_or((path, ""));
+        match imports.get(first) {
+            Some(full) if rest.is_empty() => ItemPath(full.to_string()),
+            Some(full) => ItemPath(format!("{full}::{rest}")),
+            None => self.clone(),
+        }
+    }
+
+    /// Why the domain may not name this path, if it may not. `imported` says whether a `use`
+    /// names it, so that importing an I/O module for one of its values is allowed.
+    fn domain_breach(&self, imported: bool) -> Option<String> {
         let path = self.as_str();
         let segments: Vec<&str> = path.split("::").collect();
         let last = segments.last().copied().unwrap_or_default();
-        if segments[0] == "crate" && segments.len() > 1 && segments[1] != "domain" {
+        let module = segments
+            .get(1)
+            .filter(|name| name.starts_with(|first: char| first.is_ascii_lowercase()));
+        if segments[0] == "crate"
+            && let Some(module) = module.filter(|name| **name != "domain")
+        {
             return Some(format!(
-                "the domain imports no adapter module (crate::{})",
-                segments[1]
+                "the domain imports no adapter module (crate::{module})"
             ));
         }
         let io_module = IO_MODULES
             .iter()
-            .any(|module| path == *module || path.starts_with(&format!("{module}::")));
-        if io_module || IO_CRATES.contains(&segments[0]) {
+            .find(|module| path == **module || path.starts_with(&format!("{module}::")));
+        let value = IO_VALUES
+            .iter()
+            .any(|value| path == *value || path.starts_with(&format!("{value}::")));
+        // `use std::io;` is allowed for `io::Error`; each path through it is checked on its own.
+        let module_import = imported
+            && io_module.is_some_and(|module| {
+                path == *module
+                    && IO_VALUES
+                        .iter()
+                        .any(|value| value.starts_with(&format!("{module}::")))
+            });
+        if (io_module.is_some() && !value && !module_import) || IO_CRATES.contains(&segments[0]) {
             return Some(format!("the domain does no I/O ({path})"));
         }
         if segments[0].starts_with("serde") {
             return Some("domain types derive no serde traits; convert at the adapter".to_owned());
         }
-        if segments.len() >= 2
-            && matches!(last, "now" | "now_utc" | "now_local")
-            && CLOCKS.contains(&segments[segments.len() - 2])
-        {
-            return Some("read the clock at the entry point and pass the time in".to_owned());
+        if segments.len() >= 2 && matches!(last, "now" | "now_utc" | "now_local") {
+            let owner = segments[..segments.len() - 1].join("::");
+            if CLOCKS
+                .iter()
+                .any(|clock| owner == *clock || owner.ends_with(&format!("::{clock}")))
+            {
+                return Some("read the clock at the entry point and pass the time in".to_owned());
+            }
         }
         if matches!(last, "Rc" | "RefCell") {
             return Some("hold other aggregates by ID, not through Rc or RefCell".to_owned());
@@ -112,13 +158,17 @@ impl Source {
         Diagnostic::new(&self.path, line, rule, message)
     }
 
+    fn in_tests(&self) -> bool {
+        self.test_only || self.crate_kind == Crate::Test
+    }
+
     /// An application re-exports nothing; a library re-exports only at its crate root.
     pub(super) fn re_exports(&self) -> Vec<Diagnostic> {
         if self.crate_kind == Crate::Test {
             return Vec::new();
         }
         self.scan
-            .uses
+            .re_exports
             .iter()
             .filter_map(|used| {
                 if self.application {
@@ -127,7 +177,9 @@ impl Source {
                         Rule::ReExport,
                         "an application re-exports nothing; import the item by its own path",
                     ))
-                } else if used.value == Exposure::Public && !self.is_crate_root() {
+                } else if used.value.exposure == Exposure::Public
+                    && (!self.is_crate_root() || used.value.nested)
+                {
                     Some(self.at(
                         used.line,
                         Rule::ReExport,
@@ -140,7 +192,8 @@ impl Source {
             .collect()
     }
 
-    /// A binary's root holds only imports, module declarations and `main`.
+    /// A binary's root holds only imports, module declarations, `main` and the one `run`
+    /// function `main` may call.
     pub(super) fn thin_main(&self) -> Vec<Diagnostic> {
         if self.crate_kind != Crate::Binary || !self.is_crate_root() {
             return Vec::new();
@@ -150,7 +203,9 @@ impl Source {
             .filter(|item| match item {
                 Item::Use(_) | Item::ExternCrate(_) => false,
                 Item::Mod(module) => module.content.is_some(),
-                Item::Fn(function) => function.sig.ident != "main",
+                Item::Fn(function) => {
+                    !matches!(function.sig.ident.to_string().as_str(), "main" | "run")
+                }
                 _ => true,
             })
             .map(|item| {
@@ -163,15 +218,18 @@ impl Source {
             .collect()
     }
 
-    /// `anyhow` stays in the binary: a library returns its own errors.
+    /// `anyhow` stays at the binary's top level: the binary itself and, in an application,
+    /// the command dispatch in its `cli` module.
     pub(super) fn anyhow_at_edge(&self) -> Vec<Diagnostic> {
-        if self.crate_kind != Crate::Library {
+        let dispatch = self.application && self.module.first().is_some_and(|name| name == "cli");
+        if self.crate_kind != Crate::Library || dispatch {
             return Vec::new();
         }
         let lines: BTreeSet<usize> = self
             .scan
-            .paths
+            .imports
             .iter()
+            .chain(&self.scan.paths)
             .filter(|path| {
                 let path = path.value.as_str();
                 path == "anyhow" || path.starts_with("anyhow::")
@@ -191,14 +249,13 @@ impl Source {
                 self.at(
                     line,
                     Rule::AnyhowAtEdge,
-                    "use anyhow only at the binary's top level",
+                    "use anyhow only at the binary's top level: main or the cli module",
                 )
             })
             .collect()
     }
 
-    /// Each error type derives `thiserror::Error`, with a message in house style, and boxes its
-    /// sources as `Send + Sync`. A panic says why the state cannot occur.
+    /// Each error type derives `thiserror::Error` with a message that ends without punctuation.
     pub(super) fn error_types(&self) -> Vec<Diagnostic> {
         let mut found = Vec::new();
         for item in &self.scan.types {
@@ -216,8 +273,8 @@ impl Source {
             if implementation
                 .value
                 .trait_path
-                .as_deref()
-                .is_some_and(|path| ERROR_TRAITS.contains(&path))
+                .as_ref()
+                .is_some_and(|path| ItemPath(path.clone()).is_error_trait())
             {
                 found.push(self.at(
                     implementation.line,
@@ -235,35 +292,56 @@ impl Source {
                 ));
             }
         }
-        for object in &self.scan.trait_objects {
-            let bounds = &object.value;
-            let is_error = bounds
-                .iter()
-                .any(|bound| ERROR_TRAITS.contains(&bound.as_str()));
-            let has = |name: &str| {
+        found
+    }
+
+    /// A boxed error is `Send + Sync`.
+    pub(super) fn sendable_errors(&self) -> Vec<Diagnostic> {
+        self.scan
+            .boxed_objects
+            .iter()
+            .filter(|object| {
+                let bounds = &object.value;
+                let has = |name: &str| {
+                    bounds
+                        .iter()
+                        .any(|bound| bound.rsplit("::").next() == Some(name))
+                };
                 bounds
                     .iter()
-                    .any(|bound| bound.rsplit("::").next() == Some(name))
-            };
-            if is_error && !(has("Send") && has("Sync")) {
-                found.push(self.at(
+                    .any(|bound| ItemPath(bound.clone()).is_error_trait())
+                    && !(has("Send") && has("Sync"))
+            })
+            .map(|object| {
+                self.at(
                     object.line,
                     Rule::SendableError,
                     "box errors as dyn Error + Send + Sync",
-                ));
-            }
-        }
-        for call in &self.scan.macros {
-            let name = call.value.path.as_str();
-            if matches!(name, "unreachable" | "panic") && !call.value.has_arguments {
-                found.push(self.at(
+                )
+            })
+            .collect()
+    }
+
+    /// A panic says why the state cannot occur.
+    pub(super) fn reasoned_panics(&self) -> Vec<Diagnostic> {
+        self.scan
+            .macros
+            .iter()
+            .filter(|call| {
+                matches!(call.value.path.as_str(), "unreachable" | "panic")
+                    && !call.value.has_arguments
+            })
+            .map(|call| {
+                self.at(
                     call.line,
                     Rule::ReasonedPanic,
-                    format!(r#"say why the state cannot occur: {name}!("...")"#),
-                ));
-            }
-        }
-        found
+                    format!(
+                        r#"say why the state cannot occur: {}!("...")"#,
+                        call.value.path
+                    ),
+                )
+            })
+            .collect()
     }
 
     /// The `domain` module does no I/O and depends on no adapter.
@@ -271,15 +349,28 @@ impl Source {
         if self.module.first().is_none_or(|name| name != "domain") || self.test_only {
             return Vec::new();
         }
-        let mut found: Vec<Diagnostic> = self
+        let imports: HashMap<&str, &str> = self
             .scan
-            .paths
+            .imports
             .iter()
-            .filter(|path| !path.in_test)
-            .filter_map(|path| {
-                path.value
-                    .domain_breach()
-                    .map(|why| self.at(path.line, Rule::PureDomain, why))
+            .filter_map(|import| {
+                let path = import.value.as_str();
+                path.rsplit("::").next().map(|name| (name, path))
+            })
+            .collect();
+        let named = self
+            .scan
+            .imports
+            .iter()
+            .map(|import| (import, import.value.domain_breach(true)))
+            .chain(self.scan.paths.iter().map(|path| {
+                let breach = path.value.resolved(&imports).domain_breach(false);
+                (path, breach)
+            }));
+        let mut found: Vec<Diagnostic> = named
+            .filter(|(path, _)| !path.in_test)
+            .filter_map(|(path, breach)| {
+                breach.map(|why| self.at(path.line, Rule::PureDomain, why))
             })
             .collect();
         for call in self.scan.macros.iter().filter(|call| !call.in_test) {
@@ -322,12 +413,18 @@ impl Source {
         found
     }
 
-    /// A module is named for the concept it holds, never as a bucket or a layer.
+    /// A module is named for the concept it holds, never as a bucket or a layer. Test support
+    /// is left to review.
     pub(super) fn module_names(&self) -> Vec<Diagnostic> {
+        if self.in_tests() {
+            return Vec::new();
+        }
         self.scan
             .modules
             .iter()
-            .filter(|module| BUCKET_MODULES.contains(&module.value.name.as_str()))
+            .filter(|module| {
+                !module.in_test && BUCKET_MODULES.contains(&module.value.name.as_str())
+            })
             .map(|module| {
                 self.at(
                     module.line,
@@ -338,7 +435,8 @@ impl Source {
             .collect()
     }
 
-    /// Unit tests are one `#[cfg(test)] mod tests` at the bottom of the file they test.
+    /// Unit tests are one `#[cfg(test)] mod tests` at the bottom of the file they test. A
+    /// test-only module in its own file, such as shared fixtures, is left to review.
     pub(super) fn unit_tests(&self) -> Vec<Diagnostic> {
         if self.crate_kind == Crate::Test {
             return Vec::new();
@@ -348,12 +446,14 @@ impl Source {
             .iter()
             .enumerate()
             .filter_map(|(index, item)| match item {
-                Item::Mod(module) if module.attrs.marks_test() => Some((index, module)),
+                Item::Mod(module) if module.content.is_some() && module.attrs.marks_test() => {
+                    Some((index, module))
+                }
                 _ => None,
             })
             .filter_map(|(index, module)| {
                 let line = module.ident.span().line();
-                if module.ident != "tests" || module.content.is_none() {
+                if module.ident != "tests" {
                     Some(self.at(
                         line,
                         Rule::TestLayout,
@@ -459,15 +559,24 @@ mod tests {
     use super::*;
 
     fn breach(path: &str) -> Option<String> {
-        ItemPath(path.to_owned()).domain_breach()
+        ItemPath(path.to_owned()).domain_breach(false)
     }
 
     #[test]
-    fn the_domain_may_name_its_own_modules_and_pure_crates() {
-        assert_eq!(breach("crate::domain::card::Card"), None);
-        assert_eq!(breach("std::collections::HashMap"), None);
-        assert_eq!(breach("chrono::DateTime"), None);
-        assert_eq!(breach("std::iomux"), None);
+    fn the_domain_may_name_its_own_modules_pure_crates_and_io_values() {
+        for path in [
+            "crate::domain::card::Card",
+            "crate::Card",
+            "std::collections::HashMap",
+            "chrono::DateTime",
+            "std::iomux",
+            "std::io::Error",
+            "std::io::ErrorKind::NotFound",
+            "Timestamp::now",
+        ] {
+            assert_eq!(breach(path), None, "{path}");
+        }
+        assert_eq!(ItemPath("std::io".to_owned()).domain_breach(true), None);
     }
 
     #[test]
@@ -475,14 +584,31 @@ mod tests {
         for path in [
             "crate::sqlite::Store",
             "std::fs::read",
-            "std::io",
+            "std::io::stdin",
             "tokio::spawn",
             "serde::Serialize",
             "chrono::Utc::now",
             "SystemTime::now",
+            "jiff::Timestamp::now",
             "std::rc::Rc",
         ] {
             assert!(breach(path).is_some(), "{path}");
         }
+    }
+
+    #[test]
+    fn a_path_resolves_through_the_import_of_its_first_segment() {
+        let imports = HashMap::from([("io", "std::io")]);
+
+        assert_eq!(
+            ItemPath("io::stdin".to_owned()).resolved(&imports).as_str(),
+            "std::io::stdin"
+        );
+        assert_eq!(
+            ItemPath("fmt::Write".to_owned())
+                .resolved(&imports)
+                .as_str(),
+            "fmt::Write"
+        );
     }
 }

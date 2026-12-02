@@ -60,14 +60,6 @@ impl Source {
         }
     }
 
-    pub(crate) fn module(&self) -> &[String] {
-        &self.module
-    }
-
-    pub(crate) fn is_test_only(&self) -> bool {
-        self.test_only
-    }
-
     fn is_crate_root(&self) -> bool {
         self.module.is_empty()
     }
@@ -93,6 +85,8 @@ impl Source {
         found.extend(self.thin_main());
         found.extend(self.anyhow_at_edge());
         found.extend(self.error_types());
+        found.extend(self.sendable_errors());
+        found.extend(self.reasoned_panics());
         found.extend(self.pure_domain());
         found.extend(self.module_names());
         found.extend(self.unit_tests());

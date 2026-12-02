@@ -7,11 +7,14 @@ description = "Check a Rust project against the Rust standards that need no judg
 publish = false
 
 [dependencies]
+anyhow = "1"
 cargo_toml = "1"
 clap = { version = "4", features = ["derive"] }
 easy-ext = "1"
+globset = "0.4"
 ignore = "0.4"
 proc-macro2 = { version = "1", features = ["span-locations"] }
+semver = "1"
 serde = { version = "1", features = ["derive"] }
 syn = { version = "2", features = ["full", "visit"] }
 thiserror = "2"
