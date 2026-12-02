@@ -315,7 +315,6 @@ def test_integration_tests_form_one_binary(tmp_path: Path) -> None:
         "#[ext(PathBufExt)]\nimpl PathBuf {\n    fn stamp(&self) {}\n}",
         "#[ext(PathExt)]\nimpl Path {\n    fn stamp(self) {}\n}",
         "#[ext(PathExt)]\nimpl Path {\n    fn stored(text: &str) -> Self {}\n}",
-        "#[ext(PathExt)]\nimpl Path {\n    fn touch(&mut self) {}\n}",
     ],
 )
 def test_extension_traits_follow_the_convention(tmp_path: Path, block: str) -> None:
@@ -323,6 +322,19 @@ def test_extension_traits_follow_the_convention(tmp_path: Path, block: str) -> N
     write(root, {"src/sqlite.rs": "use easy_ext::ext;\n" + block + "\n"})
 
     assert rules(root) == {"RS010"}
+
+
+def test_an_extension_method_may_borrow_self_mutably(tmp_path: Path) -> None:
+    root = application(tmp_path)
+    write(
+        root,
+        {
+            "src/sqlite.rs": "use easy_ext::ext;\n#[ext(ConnectionExt)]\n"
+            + "impl Connection {\n    fn copy(&mut self) {}\n}\n"
+        },
+    )
+
+    assert findings(root) == []
 
 
 def test_an_extension_of_an_option_may_name_its_argument(tmp_path: Path) -> None:

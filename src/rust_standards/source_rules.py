@@ -306,7 +306,7 @@ def _outer_type(node: Node | None) -> str:
 
 
 def extension_traits(source: SourceFile) -> Iterator[Diagnostic]:
-    """An `#[ext]` block is named `<Type>Ext`, extends a borrowed type, takes &self."""
+    """An `#[ext]` block is named `<Type>Ext`, extends a borrowed type, borrows self."""
     for impl in _nodes(source, "impl_item"):
         ext = next(
             (
@@ -355,15 +355,12 @@ def extension_traits(source: SourceFile) -> Iterator[Diagnostic]:
                 if first is not None and first.type == "self_parameter"
                 else ""
             )
-            if (
-                not receiver.startswith("&")
-                or "mut" in receiver.replace("&", " ").split()
-            ):
+            if not receiver.startswith("&"):
                 yield _at(
                     source,
                     method,
                     "RS010",
-                    f"extension method {_name(method)} takes &self",
+                    f"extension method {_name(method)} borrows self",
                 )
 
 

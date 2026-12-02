@@ -71,8 +71,8 @@ impl Row<'_> {
 // not:           time("started_at", &column::<String>(row, "started_at")?)?   stamp(session.started_at())
 ```
 
-`check-rust-standards` checks each `#[ext]` block's name, borrowed receiver type and `&self` methods
-(RS010).
+`check-rust-standards` checks each `#[ext]` block's name and borrowed receiver type, and that no method
+takes `self` by value or no `self` at all (RS010). Review checks `&mut self`.
 
 ## Write one
 

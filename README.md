@@ -108,7 +108,7 @@ it, and the checker checks that the lint table turns it on.
 | RS007 | Outside its tests, `domain` names no other top-level module, I/O module or crate, clock, `print!` macro, serde, `Rc`, `RefCell` or `Deref` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md), [domain design](plugins/rust/skills/conventions/domain-design/SKILL.md) |
 | RS008 | No module is named `shared`, `common`, `application` or `infrastructure` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
 | RS009 | Unit tests are one `#[cfg(test)] mod tests` at the bottom of their file; integration tests are modules of `tests/it/main.rs` | [Testing](plugins/rust/skills/conventions/testing/SKILL.md) |
-| RS010 | An `#[ext]` block is named `<Type>Ext`, extends a borrowed type and has only `&self` methods | [Extension traits](plugins/rust/skills/conventions/extension-traits/SKILL.md) |
+| RS010 | An `#[ext]` block is named `<Type>Ext`, extends a borrowed type, and every method borrows `self` | [Extension traits](plugins/rust/skills/conventions/extension-traits/SKILL.md) |
 | RS011 | `unreachable!` and `panic!` say why | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
 | RS012 | A getter has no `get_` prefix | [Naming](plugins/rust/skills/conventions/naming/SKILL.md) |
 | RS101–RS103 | Edition 2024, `rust-version` as a minor, and a `rust-toolchain.toml` pinned exactly for an application and to stable for a library, with Clippy, rustfmt and the minimal profile | [Toolchain](plugins/rust/skills/conventions/toolchain/SKILL.md) |
