@@ -5,7 +5,7 @@ description: Use when writing or reviewing the design of a Rust change, to check
 
 # Rust design checklist
 
-Owns what a design for Rust code must decide. The `dev:design` convention says which work needs a design and what every design contains; `dev:write-design` applies this list. Answer each decision below in the design, or say why it does not apply. Each answer follows the Rust convention linked beside it.
+Owns what a design for Rust code must decide. `design:levels` says which work needs a design, and `design:approach` says what every design contains and how much of this list a design at each level answers. Answer each decision below in the design, never in the requirements, or say why it doesn't apply. Each answer follows the Rust convention linked beside it.
 
 Why: these decisions are costly to change once code exists. A design that leaves them open is reviewed against them later, at higher cost. Source: [TJentic plan, design before code](https://github.com/tjentic/tjentic/blob/c2f9be2068cc75fd391bb37cea39e891c21beec3/plans/migration/PLAN.md#design-before-code-in-every-project) (Tommy, 2026-11-30).
 
