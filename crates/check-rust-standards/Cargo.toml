@@ -1,0 +1,40 @@
+[package]
+name = "check-rust-standards"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Check a Rust project against the Rust standards that need no judgment"
+publish = false
+
+[dependencies]
+anyhow = "1"
+cargo_toml = "1"
+clap = { version = "4", features = ["derive"] }
+easy-ext = "1"
+globset = "0.4"
+ignore = "0.4"
+proc-macro2 = { version = "1", features = ["span-locations"] }
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+syn = { version = "2", features = ["full", "visit"] }
+thiserror = "2"
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+unreachable_pub = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+similar_names = "allow"
+too_many_lines = "allow"
+unwrap_used = "deny"
+mod_module_files = "warn"
+module_name_repetitions = "warn"

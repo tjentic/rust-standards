@@ -41,7 +41,9 @@ mod session {
 - Names follow the API Guidelines naming chapter whole: acronyms are one word (`Uuid`); `as_` is a free borrow,
   `to_` builds a value, `into_` consumes; getters take no `get_` prefix; `iter`, `iter_mut`, `into_iter`;
   `new` is the primary constructor, `with_*` a variant, `from_*` a conversion. Source: API Guidelines C-CASE,
-  C-CONV, C-GETTER, C-ITER, C-CTOR.
+  C-CONV, C-GETTER, C-ITER, C-CTOR. Clippy checks conversion names (`wrong_self_convention`), an `iter`
+  method without `IntoIterator` (`iter_without_into_iter`) and fully capitalised acronyms
+  (`upper_case_acronyms`); `check-rust-standards` checks `get_` getters (RS012). Review checks the rest.
 
 ## Check
 

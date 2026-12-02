@@ -15,11 +15,16 @@ Owns `Result` and `Option` use, error types in libraries and at the binary edge,
 - Error types derive `thiserror::Error`; `anyhow` appears only at the binary's top level (`main`, command
   dispatch) to add context and report. Every error type is `Error + Send + Sync`, with a lowercase `Display`
   message and no trailing punctuation. Why: callers get a designed type; reporting stays at the edge. Source:
-  the thiserror and anyhow READMEs, API Guidelines C-GOOD-ERR.
+  the thiserror and anyhow READMEs, API Guidelines C-GOOD-ERR. `check-rust-standards` checks that `anyhow`
+  appears only in a binary or an application's `cli` module (RS003), that each `*Error` type derives `Error`
+  and none implements it by hand (RS004), that no message ends in punctuation (RS005) and that boxed errors
+  are `Send + Sync` (RS006). Review checks the
+  lowercase start, since a message may begin with a proper noun.
 - A lower error crosses a layer inside a variant naming what failed, keeping the cause as `#[source]`, via
   `map_err`. Use `#[from]` only when a single call site can produce that source error. Why: a blanket `From`
   adds meaning implicitly and loses which call failed. Source: Jewson; thiserror docs.
 - A failure a correct program can meet returns `Result`. A panic is only for a state that cannot occur
   unless the code is wrong, written `expect("why it cannot fail")` or `unreachable!("…")`. `clippy::unwrap_used`
   is denied, with `allow-unwrap-in-tests`. Why: the message records why the state is impossible. Source: the
-  Book 9.3.
+  Book 9.3. `check-rust-standards` checks the lint settings (RS104, RS105) and that `unreachable!` and
+  `panic!` carry a message (RS011).

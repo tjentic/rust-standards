@@ -38,7 +38,7 @@ except where a convention adopts one for every project (`easy-ext` in [extension
   are necessary; copying or nesting a repository, vendoring its source or using a submodule needs a concrete
   reason beyond consuming the crate. Why: upstream code stays separately maintained and resolution stays
   reproducible. Source: Python dependency selection (Tommy, 2026-10-26); the Cargo book, "Specifying
-  dependencies".
+  dependencies". `check-rust-standards` checks Git pins (RS106).
 - Keep external types and errors behind a narrow adapter boundary that exposes only what its callers need.
   [Project layout](../project-layout/SKILL.md) owns wire and row types and [error handling](../error-handling/SKILL.md) owns
   error mapping. Why: the crate can be replaced or upgraded without its contracts spreading through the domain.

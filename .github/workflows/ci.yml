@@ -28,6 +28,13 @@ jobs:
       - run: uv tool run --isolated --python 3.14 --from git+https://github.com/tjentic/python-standards.git@f4e23199a6d5d8b750786752887ba8eae879f453 check-python-standards --root .
       - run: uv tool run --isolated --python 3.14 --from "git+https://github.com/tjentic/learning-standards.git@ef6f23b209154cea6d1108da03a6e1eb35705e2b#subdirectory=packages/learning" learning check standards/guide/concepts.toml
       - run: uv build
+      - name: Check the standards checker
+        shell: bash
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+          cargo test --locked --workspace --all-features
+          cargo run --locked --quiet -p check-rust-standards -- --root .
       - name: Build a generated Rust application
         shell: pwsh
         run: |
@@ -39,4 +46,9 @@ jobs:
           cargo clippy --workspace --all-targets --all-features -- -D warnings
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo test --workspace --all-features
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $project = Get-Location
+          # From the repository, so the checker builds with its own pinned toolchain.
+          Set-Location $env:GITHUB_WORKSPACE
+          cargo run --locked --quiet -p check-rust-standards -- --root $project
           exit $LASTEXITCODE

@@ -22,6 +22,16 @@ uv run --locked pytest
 uv build
 ```
 
+The standards checker in `crates/check-rust-standards/` is Rust, built with the toolchain
+`rust-toolchain.toml` pins and held to the conventions it checks.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+cargo test --locked --workspace --all-features
+cargo run --locked --quiet -p check-rust-standards -- --root .
+```
+
 ## Merging
 
 Until TJentic merges pull requests itself, agents merge their own once the required checks pass: merge the exact head that passed (`gh pr merge <number> --merge --match-head-commit <sha>`), and delete the branch only after the pull request shows `MERGED`. The grant itself is `merge = "agents"` in `.tjentic/config.toml`. Remove this section once TJentic reads that file. Source: Tommy, 2026-11-30.

@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/check-rust-standards"]
+resolver = "3"

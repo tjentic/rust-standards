@@ -83,12 +83,50 @@ The generator reads the plugin list in the [tjentic marketplace](https://github.
 
 Repeat `--select PLUGIN` to add a plugin that no planned file selects, using its plain name from the marketplace, such as `--select diesel`. A plugin's dependencies come with it.
 
+## Standards checker
+
+`check-rust-standards` checks a Rust project against the conventions that need no judgment and prints
+one `path:line: RULE message` line per breach. It exits 1 when it finds any and 2 when it cannot read the
+project. It reads every Cargo package under `--root` that Git does not ignore, and follows each crate's
+`mod` declarations from its library, binaries and integration tests. It is written in Rust, parses with
+`syn`, and lives in [`crates/check-rust-standards`](crates/check-rust-standards).
+
+```sh
+cargo install --locked --git https://github.com/tjentic/rust-standards.git --rev <commit> check-rust-standards
+check-rust-standards --root .
+```
+
+It skips Cargo's build output and any checkout nested inside the root, such as a Git worktree, and reads a workspace's members from its `members` and `exclude`. A path dependency Cargo adds to a workspace without listing it in `members` is read as its own project.
+
+Pin `<commit>` to a full commit of this repository in CI. A rule that Clippy or rustc can check is left to
+it, and the checker checks that the lint table turns it on.
+
+| Rule | Checks | Convention |
+| --- | --- | --- |
+| RS001 | An application has no `pub use`; a library re-exports only at its crate root | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
+| RS002 | A binary's root holds only imports, module declarations, `main` and one `run` function | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
+| RS003 | `anyhow` appears only in a binary and an application's `cli` module, never in a library package's dependencies | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
+| RS004 | Each `*Error` type derives `Error`, and no type implements `Error` by hand | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
+| RS005 | An `#[error]` message ends without punctuation | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
+| RS006 | A `Box<dyn Error>` is `Send + Sync` | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
+| RS007 | Outside its tests, `domain` names no other top-level module, I/O module or crate, clock, `print!` macro, serde, `Rc`, `RefCell` or `Deref` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md), [domain design](plugins/rust/skills/conventions/domain-design/SKILL.md) |
+| RS008 | Outside tests, no module is named `shared`, `common`, `application` or `infrastructure` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
+| RS009 | Unit tests are one inline `#[cfg(test)] mod tests` at the bottom of their file; integration tests are modules of `tests/it/main.rs` | [Testing](plugins/rust/skills/conventions/testing/SKILL.md) |
+| RS010 | An `#[ext]` block is named `<Type>Ext`, extends `str`, `Path`, `[T]`, `OsStr` or `CStr` rather than its owned form, and every method borrows `self` | [Extension traits](plugins/rust/skills/conventions/extension-traits/SKILL.md) |
+| RS011 | `unreachable!` and `panic!` say why | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
+| RS012 | A getter has no `get_` prefix | [Naming](plugins/rust/skills/conventions/naming/SKILL.md) |
+| RS101–RS103 | Edition 2024, `rust-version` as a minor, and a `rust-toolchain.toml` pinned exactly for an application and to stable for a library, with Clippy, rustfmt and the minimal profile | [Toolchain](plugins/rust/skills/conventions/toolchain/SKILL.md) |
+| RS104 | The lint table sets Clippy `all` and `pedantic`, `unwrap_used`, `mod_module_files`, `module_name_repetitions`, and rustc `unsafe_code`, `unreachable_pub` and, in a library, `missing_docs` | [Code style](plugins/rust/skills/conventions/code-style/SKILL.md), [project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
+| RS105 | `clippy.toml` or `.clippy.toml` sets `allow-unwrap-in-tests` | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
+| RS106 | A Git dependency, in any table or `[patch]`, is pinned with a 40-character `rev` | [Dependency selection](plugins/rust/skills/conventions/dependency-selection/SKILL.md) |
+| RS107 | A workspace crate sits at `crates/<crate name>` | [Project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
+
 ## Layout
 
 Every plugin lives at `plugins/<plugin>/`, including the main `rust` plugin, and
 keeps its skills in `skills/conventions/<name>/SKILL.md`. Both manifests,
 `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, list that folder.
-The generator is in `src/rust_standards/`, and the learning map is in
+The generator is in `src/rust_standards/`, the checker in `crates/check-rust-standards/`, and the learning map is in
 `standards/guide/`. [plugin-template](https://github.com/tjentic/plugin-template#how-a-publisher-is-laid-out)
 documents the structure and checks it in CI.
 
