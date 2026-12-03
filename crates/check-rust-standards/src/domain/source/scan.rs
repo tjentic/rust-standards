@@ -1,8 +1,8 @@
 use easy_ext::ext;
 use proc_macro2::{Span, TokenStream};
 use syn::{
-    Attribute, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path, Token, Type,
-    UseTree, Visibility,
+    Attribute, Expr, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path, Token,
+    Type, UseTree, Visibility,
     parse::{Parse, ParseStream},
     punctuated::Punctuated,
     spanned::Spanned,
@@ -103,6 +103,9 @@ pub(super) struct Scan {
     /// Every other path the file names, as written.
     pub(super) paths: Vec<Located<ItemPath>>,
     pub(super) macros: Vec<Located<MacroCall>>,
+    /// The callee of each `sql_query` call whose argument is a `format!` string, with or
+    /// without `&`, as written.
+    pub(super) formatted_queries: Vec<Located<ItemPath>>,
     /// The bounds of each boxed `dyn` type (`Box<dyn …>`), by path.
     pub(super) boxed_objects: Vec<Located<Vec<String>>>,
     pub(super) types: Vec<Located<TypeItem>>,
@@ -213,6 +216,26 @@ impl syn::Meta {
             syn::Meta::List(list) if list.path.is_ident("all") => list
                 .parse_args_with(Punctuated::<syn::Meta, Token![,]>::parse_terminated)
                 .is_ok_and(|conditions| conditions.iter().any(MetaExt::requires_test)),
+            _ => false,
+        }
+    }
+}
+
+/// Expressions as the SQL rule reads them.
+#[ext(ExprExt)]
+impl Expr {
+    /// Whether the expression is a `format!` string, borrowed or not.
+    fn is_formatted(&self) -> bool {
+        match self {
+            Expr::Macro(call) => call
+                .mac
+                .path
+                .segments
+                .last()
+                .is_some_and(|last| last.ident == "format"),
+            Expr::Reference(reference) => reference.expr.is_formatted(),
+            Expr::Paren(inner) => inner.expr.is_formatted(),
+            Expr::Group(inner) => inner.expr.is_formatted(),
             _ => false,
         }
     }
@@ -423,6 +446,21 @@ impl<'ast> Visit<'ast> for Scanner {
             }
         }
         visit::visit_macro(self, call);
+    }
+
+    fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(callee) = &*call.func
+            && callee
+                .path
+                .segments
+                .last()
+                .is_some_and(|last| last.ident == "sql_query")
+            && call.args.first().is_some_and(Expr::is_formatted)
+        {
+            let located = self.located(ItemPath(callee.path.joined()), call.func.span());
+            self.scan.formatted_queries.push(located);
+        }
+        visit::visit_expr_call(self, call);
     }
 
     fn visit_type_path(&mut self, path: &'ast syn::TypePath) {

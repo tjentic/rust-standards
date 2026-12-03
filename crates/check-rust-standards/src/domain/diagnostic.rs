@@ -30,6 +30,8 @@ pub enum Rule {
     ReasonedPanic,
     /// A getter has no `get_` prefix.
     GetterName,
+    /// `sql_query` is never given a `format!` string.
+    FormattedSql,
     /// Edition 2024.
     Edition,
     /// `rust-version` names the minor the package targets.
@@ -62,6 +64,7 @@ impl Rule {
             Self::ExtensionTrait => "RS010",
             Self::ReasonedPanic => "RS011",
             Self::GetterName => "RS012",
+            Self::FormattedSql => "RS013",
             Self::Edition => "RS101",
             Self::RustVersion => "RS102",
             Self::Toolchain => "RS103",

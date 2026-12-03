@@ -25,6 +25,13 @@ const OWNED_FORMS: [(&str, &str); 5] = [
     ("OsString", "OsStr"),
     ("CString", "CStr"),
 ];
+/// The imports that bring Diesel's `sql_query` into scope as a bare name.
+const DIESEL_SQL_QUERY_SCOPES: [&str; 4] = [
+    "diesel",
+    "diesel::sql_query",
+    "diesel::dsl",
+    "diesel::dsl::sql_query",
+];
 const GETTER_EXCEPTIONS: [&str; 3] = ["get_mut", "get_unchecked", "get_unchecked_mut"];
 const IO_MODULES: [&str; 6] = [
     "std::fs",
@@ -552,6 +559,33 @@ impl Source {
                         "name the getter {}, without get_",
                         method.value.name.trim_start_matches("get_")
                     ),
+                )
+            })
+            .collect()
+    }
+
+    /// Raw SQL is bound with `.bind`, never built with `format!`. Only Diesel's `sql_query`
+    /// counts: `diesel::sql_query` or `diesel::dsl::sql_query`, or `sql_query` in a file that
+    /// imports it.
+    pub(super) fn formatted_sql(&self) -> Vec<Diagnostic> {
+        let imported = self
+            .scan
+            .imports
+            .iter()
+            .any(|import| DIESEL_SQL_QUERY_SCOPES.contains(&import.value.as_str()));
+        self.scan
+            .formatted_queries
+            .iter()
+            .filter(|call| match call.value.as_str() {
+                "diesel::sql_query" | "diesel::dsl::sql_query" => true,
+                "sql_query" => imported,
+                _ => false,
+            })
+            .map(|call| {
+                self.at(
+                    call.line,
+                    Rule::FormattedSql,
+                    "write the SQL as a literal and bind each value with .bind, never format!",
                 )
             })
             .collect()

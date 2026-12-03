@@ -416,3 +416,55 @@ fn a_nested_checkout_is_its_own_project() {
 
     assert_eq!(project.findings(), Vec::<String>::new());
 }
+
+#[test]
+fn raw_sql_is_never_built_with_format() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        &format!(
+            "{SQLITE}use diesel::sql_query;\nfn read(id: i64) {{\n    \
+             sql_query(format!(\"SELECT {{id}}\"));\n    \
+             diesel::sql_query(&format!(\"SELECT {{id}}\")).bind::<BigInt, _>(id);\n    \
+             sql_query(\"SELECT ?\").bind::<BigInt, _>(id);\n    \
+             let text = format!(\"SELECT {{id}}\");\n}}\n"
+        ),
+    );
+
+    assert_eq!(
+        project.findings(),
+        ["src/sqlite.rs:12: RS013", "src/sqlite.rs:13: RS013"]
+    );
+}
+
+#[test]
+fn raw_sql_through_the_dsl_module_is_checked_too() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        &format!(
+            "{SQLITE}use diesel::dsl::sql_query;\nfn read(id: i64) {{\n    \
+             sql_query(format!(\"SELECT {{id}}\"));\n    \
+             diesel::dsl::sql_query(&format!(\"SELECT {{id}}\"));\n}}\n"
+        ),
+    );
+
+    assert_eq!(
+        project.findings(),
+        ["src/sqlite.rs:12: RS013", "src/sqlite.rs:13: RS013"]
+    );
+}
+
+#[test]
+fn a_sql_query_function_of_another_library_is_not_diesels() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        &format!(
+            "{SQLITE}fn sql_query(text: String) {{}}\nfn read(id: i64) {{\n    \
+             sql_query(format!(\"SELECT {{id}}\"));\n}}\n"
+        ),
+    );
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
