@@ -45,7 +45,7 @@ Owns how an extension trait is written: its form, name, receiver, methods, visib
 - Prefer the library's own trait or crate feature when it does the job; see
   [dependency selection](../dependency-selection/SKILL.md). Source: Tommy, 2026-11-29.
 
-From TJentic's listener, `src/sqlite.rs`:
+From a workflow listener's `src/sqlite.rs`:
 
 ```rust
 use easy_ext::ext;

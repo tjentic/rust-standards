@@ -55,7 +55,7 @@ except where a convention adopts one for every project (`easy-ext` in [extension
   as `serde_json::Value`. Why: the struct records the expected shape, and a missing or mistyped field fails at
   the edge with serde's error. Source: Tommy, 2026-11-29.
 
-The TJentic workflow database stores RFC 3339 `…T…Z` text and sorts timestamps as text
+A workflow database stores RFC 3339 `…T…Z` text and sorts timestamps as text
 (`ORDER BY started_at`). rusqlite's `chrono` feature writes `2026-11-08 12:00:00+00:00` (`%F %T%.f%:z`), so
 mixing the two would misorder rows. The listener therefore keeps chrono's own RFC 3339 formatter behind
 [`DateTimeExt`](../extension-traits/SKILL.md) and records the contract beside it:
