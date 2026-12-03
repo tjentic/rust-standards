@@ -556,6 +556,21 @@ impl Source {
             })
             .collect()
     }
+
+    /// Raw SQL is bound with `.bind`, never built with `format!`.
+    pub(super) fn formatted_sql(&self) -> Vec<Diagnostic> {
+        self.scan
+            .formatted_queries
+            .iter()
+            .map(|call| {
+                self.at(
+                    call.line,
+                    Rule::FormattedSql,
+                    "bind each value with .bind instead of building the SQL with format!",
+                )
+            })
+            .collect()
+    }
 }
 
 #[cfg(test)]

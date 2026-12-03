@@ -416,3 +416,22 @@ fn a_nested_checkout_is_its_own_project() {
 
     assert_eq!(project.findings(), Vec::<String>::new());
 }
+
+#[test]
+fn raw_sql_is_never_built_with_format() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        &format!(
+            "{SQLITE}fn read(id: i64) {{\n    sql_query(format!(\"SELECT {{id}}\"));\n    \
+             diesel::sql_query(&format!(\"SELECT {{id}}\")).bind::<BigInt, _>(id);\n    \
+             sql_query(\"SELECT ?\").bind::<BigInt, _>(id);\n    \
+             let text = format!(\"SELECT {{id}}\");\n}}\n"
+        ),
+    );
+
+    assert_eq!(
+        project.findings(),
+        ["src/sqlite.rs:11: RS013", "src/sqlite.rs:12: RS013"]
+    );
+}

@@ -11,7 +11,7 @@ Each project chooses its crates, as `dev:adopting-conventions` keeps them, excep
 
 ## Taking a dependency
 
-- Search crates.io before writing general-purpose code: a type, trait, macro, wrapper, parser, encoder, conversion or algorithm another project would need unchanged (typed IDs: `newtype-uuid`; lenient parsing: `serde_with`; errors: `thiserror`; extension traits: `easy-ext`; arguments: `clap`; dates: `chrono`). Write it yourself only when no crate does the job the way the project needs, and say so in the change.
+- Search crates.io before writing general-purpose code: a type, trait, macro, wrapper, parser, encoder, conversion or algorithm another project would need unchanged (typed IDs: `newtype-uuid`; lenient parsing: `serde_with`; errors: `thiserror`; extension traits: `easy-ext`; arguments: `clap`; dates: `chrono`). A dependency is not a cost to minimise; reinvented code is. Write it yourself only when no crate does the job the way the project needs, and say so in the change.
 - Name the candidates compared in the change description. Choose an actively maintained crate (recent release and commits), and among those the one with the most direct dependents (`reverse_dependencies`, not downloads).
 - Where a convention shows hand-written code a maintained crate provides, use the crate and propose correcting the convention.
 - In review, report hand-written general-purpose code a maintained crate provides, naming the crate.

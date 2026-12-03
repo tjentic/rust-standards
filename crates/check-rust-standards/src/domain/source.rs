@@ -92,6 +92,7 @@ impl Source {
         found.extend(self.unit_tests());
         found.extend(self.extension_traits());
         found.extend(self.getter_names());
+        found.extend(self.formatted_sql());
         found
     }
 }
