@@ -23,7 +23,7 @@ Migrations are SQL directories from `diesel migration generate`, embedded with `
 - Each runs in a transaction unless its `metadata.toml` sets `run_in_transaction = false`. A migration that needs a connection PRAGMA (`foreign_keys = OFF` for a SQLite table rebuild) sets that and writes its own `BEGIN` and `COMMIT`.
 - Write `down.sql` only when the application rolls back.
 - `diesel_migrations` takes no lock, so a concurrent process can fail on a migration the other just applied. If `run_pending_migrations` fails, run it again: success means another process applied it; otherwise surface the failure.
-- When another program owns the database's migration history, keep that one runner and generate `schema.rs` from the database it migrates; add no `__diesel_schema_migrations` beside it.
+- When another program owns the database's migration history, keep that one runner and generate `schema.rs` from the database it migrates; never add `__diesel_schema_migrations` beside it.
 - Configure `[print_schema]` so `diesel migration run` regenerates `schema.rs`, commit it, and check in CI that regenerating from a freshly migrated database changes nothing. Keep `diesel_cli` on `diesel`'s version.
 
 ## Check

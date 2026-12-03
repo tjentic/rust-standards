@@ -11,7 +11,7 @@ Each project chooses its crates, as `dev:adopting-conventions` keeps them, excep
 
 - Search crates.io before writing general-purpose code: a type, trait, macro, wrapper, parser, encoder, conversion or algorithm another project would need unchanged (typed IDs: `newtype-uuid`; lenient parsing: `serde_with`; errors: `thiserror`; extension traits: `easy-ext`; arguments: `clap`; dates: `chrono`). Write it yourself only when no crate does the job the way the project needs, and say so in the change.
 - Survey the candidates and name those compared in the change description. Choose an actively maintained crate (recent release and commits), and among those the most direct dependents (`reverse_dependencies`, not downloads).
-- Code a convention shows by hand does not override this: use the maintained crate and propose correcting the convention.
+- Where a convention shows hand-written code that a maintained crate provides, use the crate and propose correcting the convention.
 - In review, hand-written general-purpose code that a maintained crate provides is a finding; name the crate.
 - Consume an external implementation as a managed Cargo dependency: a published release, or for unreleased code a Git source pinned to a full commit (`rev = "<40-character hash>"`). Fork when upstream changes are needed; copying, nesting, vendoring or a submodule needs a concrete reason. Checked by RS106.
 - Keep external types and errors behind a narrow adapter boundary exposing only what callers need. [Project layout](../project-layout/SKILL.md) owns wire and row types; [error handling](../error-handling/SKILL.md) owns error mapping.
@@ -19,7 +19,7 @@ Each project chooses its crates, as `dev:adopting-conventions` keeps them, excep
 ## Using what a dependency provides
 
 - Before writing a parser, encoder or conversion, use the library's own trait (serde's `Deserialize` and `Serialize`, rusqlite's `FromSql` and `ToSql`, `FromStr`), enabling the crate's feature for the foreign type. Write your own only when the library's behaviour conflicts with a contract, and record that contract beside the code.
-- Parse external data into typed wire structs (`#[derive(Deserialize)]`) at the adapter edge, never as `serde_json::Value`.
+- Parse external data into typed wire structs (`#[derive(Deserialize)]`) at the adapter edge.
 
 ```rust
 /// Timestamps as the workflow database stores them: RFC 3339 UTC text ending in `Z`.

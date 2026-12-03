@@ -10,9 +10,9 @@ description: Use when adding a method to a Rust type the crate doesn't own, or w
 - Write a crate-private extension of one type as an `impl` block under `easy-ext`'s `#[ext(<Type>Ext)]` (`cargo add easy-ext` if missing). Hand-write the trait and impl only where `#[ext]` cannot express it: an exported trait, one trait for several types, a blanket impl (`impl<T: Stream + ?Sized> StreamExt for T`) or a sealed trait.
 - Always name the trait `<Type>Ext` for the foreign type it extends (`PathExt`, `RowExt`, `DateTimeExt`), one per foreign type per module.
 - Extend the borrowed form (`impl str`, `impl Path`, `impl<T> [T]`, `impl Row<'_>`); owned values reach it through auto-deref.
-- Methods take `&self`. No associated constructors such as `DateTime::from_stored(text)`; a conversion into a type is a method on the source value (`row.time("started_at")`) or the library's own trait (`FromStr`, `FromSql`, `Deserialize`).
-- Name a method for the crate's meaning, never a name the type has or may get (`stamp`, not `to_rfc3339`); inherent methods win resolution, so an upstream addition would silently bypass the extension.
-- Leave the block private in the module whose code calls it (child modules see it). Once a module outside that tree needs it, move it to the module that owns the concept as `pub(crate) impl`. An exported extension trait is hand-written and sealed. Callers import it by name (`use crate::sqlite::RowExt;`), never through a glob or prelude.
+- Methods take `&self`. A conversion into a type (not an associated constructor such as `DateTime::from_stored(text)`) is a method on the source value (`row.time("started_at")`) or the library's own trait (`FromStr`, `FromSql`, `Deserialize`).
+- Name a method for the crate's meaning, a name the type neither has nor may get (`stamp`, not `to_rfc3339`); inherent methods win resolution, so an upstream addition would silently bypass the extension.
+- Leave the block private in the module whose code calls it (child modules see it). Once a module outside that tree needs it, move it to the module that owns the concept as `pub(crate) impl`. An exported extension trait is hand-written and sealed. Callers import it by name (`use crate::sqlite::RowExt;`).
 - Add only behaviour true of every value of the type in that scope: every row of the workflow database stores times as RFC 3339 text, so `RowExt::time` holds for all.
 - Prefer the library's own trait or crate feature when it does the job. [Dependency selection](../dependency-selection/SKILL.md)
 

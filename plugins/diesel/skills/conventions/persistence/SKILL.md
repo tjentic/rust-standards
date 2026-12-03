@@ -34,7 +34,7 @@ fn open(conn: &mut SqliteConnection, row: &NewSession) -> QueryResult<Session> {
 
 - `schema.rs` comes from `diesel print-schema` on the migrated database; [migrations](../migrations/SKILL.md) keeps it current.
 - Row types are `pub(crate)` structs in the storage adapter: `#[derive(Queryable, Selectable)]` with `#[diesel(check_for_backend(Sqlite))]` for reads, `Insertable` or `AsChangeset` for writes.
-- They convert to and from domain types with `TryFrom` and `From` at the edge; no domain type derives a Diesel trait.
+- They convert to and from domain types with `TryFrom` and `From` at the edge.
 - Select with `Row::as_select()` and return with `Row::as_returning()`, so columns come from fields, not order.
 
 ## Queries

@@ -46,7 +46,7 @@ Map rows into adapter row structs with `#[derive(sqlx::FromRow)]` and `query_as`
 
 - Build `SqliteConnectOptions` with `filename`, `create_if_missing(true)`, `busy_timeout` and `journal_mode`, so every pooled connection gets them. SQLx enables `foreign_keys` by default; leave it on for the pool.
 - Size the pool with `SqlitePoolOptions::max_connections` deliberately (`1` for one writer; the default is 10).
-- Declare `sqlx` with `default-features = false` and the features used: `runtime-tokio`, `sqlite-bundled` (or `sqlite-unbundled` for the system library), `migrate`, `derive` for `FromRow`, `macros` for the query macros, and each type feature. Avoid the umbrella `sqlite` feature, which also enables extension loading and deserialization.
+- Declare `sqlx` with `default-features = false` and the features used: `runtime-tokio`, `sqlite-bundled` (or `sqlite-unbundled` for the system library), `migrate`, `derive` for `FromRow`, `macros` for the query macros, and each type feature. Choose the specific `sqlite-*` features over the umbrella `sqlite`, which also enables extension loading and deserialization.
 
 ## Check
 

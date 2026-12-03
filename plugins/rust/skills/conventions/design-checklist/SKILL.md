@@ -5,11 +5,11 @@ description: Use when writing or reviewing the design of a Rust change, to check
 
 # Rust design checklist
 
-`design:levels` says which work needs a design, and `design:approach` says what every design contains and how much of this list each level answers. Answer each decision below in the design, never in the requirements, or say why it doesn't apply. Each answer follows the convention linked beside it.
+`design:levels` says which work needs a design, and `design:approach` says what every design contains and how much of this list each level answers. Answer each decision below in the design, not the requirements, or say why it doesn't apply. Each answer follows the convention linked beside it.
 
 ## Structure
 
-- **Crates.** Say whether the change stays in one package or needs a workspace. A workspace needs a concrete reason (compile parallelism, isolating a heavy dependency, a second binary, publishing) and splits by subsystem, never by layer. [Project layout](../project-layout/SKILL.md)
+- **Crates.** Say whether the change stays in one package or needs a workspace. A workspace needs a concrete reason (compile parallelism, isolating a heavy dependency, a second binary, publishing) and splits by subsystem. [Project layout](../project-layout/SKILL.md)
 - **Modules.** List each new module with one sentence on what it owns. The model, port traits and use cases of an area go under `domain`; each adapter module is named for what it adapts. Name any `shared` or `common` bucket for its concept instead. [Project layout](../project-layout/SKILL.md)
 - **Visibility.** Say which items are exported and which are private or `pub(crate)`. [Project layout](../project-layout/SKILL.md)
 - **Wiring.** Say what `main` reads (input, configuration, the clock) and which adapters it builds and passes in. [Project layout](../project-layout/SKILL.md)

@@ -5,7 +5,7 @@ description: Use when quoting Rust source in a review, explanation or other writ
 
 # Rust code excerpts
 
-Quote each file in its own top-level `rust` block, never indented inside a list item, under a `path:line` line. Copy the code verbatim and replace `use` lists, derive and attribute noise, error-conversion boilerplate and other lines the point does not need with `...`.
+Quote each file in its own top-level `rust` block, outside any list item, under a `path:line` line. Copy the code verbatim and replace `use` lists, derive and attribute noise, error-conversion boilerplate and other lines the point does not need with `...`.
 
 `src/card/service.rs:42`
 

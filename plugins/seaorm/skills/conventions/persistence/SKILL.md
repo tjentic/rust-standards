@@ -28,7 +28,7 @@ txn.commit().await?;
 
 ## Entities are adapter row types
 
-- Entities (`DeriveEntityModel`) are `pub(crate)` row types in the storage adapter, converted to and from domain types with `TryFrom` and `From` at the edge. The domain holds no `Model` or `ActiveModel`, and no domain type derives a SeaORM trait.
+- Entities (`DeriveEntityModel`) are `pub(crate)` row types in the storage adapter, converted to and from domain types with `TryFrom` and `From` at the edge. The domain sees only domain types.
 - Match each entity to the migrated schema, with `Option<T>` exactly where the column is nullable. Check hand-written entities against `sea-orm-cli generate entity` on a migrated disposable database.
 - Declare relations with SeaORM 2's `#[sea_orm::model]` fields (`HasOne`, `HasMany`) only for joins the adapter uses.
 

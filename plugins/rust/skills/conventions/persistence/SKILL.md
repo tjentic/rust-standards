@@ -24,7 +24,7 @@ The operation that needs atomicity owns the transaction: begin it once, send eve
 
 ## Failures
 
-Map library failures at the adapter boundary into the operation's own error, keeping not found, constraint conflict and unavailable storage distinct and never a successful empty result.
+Map library failures at the adapter boundary into the operation's own error, giving not found, constraint conflict and unavailable storage each its own outcome.
 
 ## Schema lifecycle
 

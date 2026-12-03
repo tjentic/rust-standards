@@ -36,7 +36,7 @@ impl MigrationTrait for Migration {
 ```
 
 - Migrations are the only author of the schema. Each is a module named `mYYYYMMDD_HHMMSS_<what>`, listed in order by one `Migrator: MigratorTrait`. An application keeps them in a `migration` module of its storage adapter unless a separate crate or CLI is a concrete need.
-- Name tables and columns with `DeriveIden` enums local to the migration and build columns with the `sea_orm_migration::schema` helpers. Never reference entities, which change after the migration ships, and never apply SeaORM 2's entity-first schema sync (`schema-sync`, `SchemaBuilder::sync`) to a schema with deployed data.
+- Name tables and columns with `DeriveIden` enums local to the migration and build columns with the `sea_orm_migration::schema` helpers. Keep each migration independent of entities, which change after it ships. Never apply SeaORM 2's entity-first schema sync (`schema-sync`, `SchemaBuilder::sync`) to a schema with deployed data.
 - `sea-orm-migration` wraps a migration in a transaction only on PostgreSQL by default: return `Some(true)` from `use_transaction` so a failed SQLite migration rolls back with its `seaql_migrations` record. A migration that needs a connection PRAGMA (`foreign_keys = OFF` for a SQLite table rebuild) returns `Some(false)` and manages its own transaction with `manager.begin()` and `commit()`.
 - Implement `down` only when the application rolls back.
 - At startup, call `Migrator::up(db, None)` when `Migrator::get_pending_migrations(db)` is non-empty, before serving operations. If `up` fails, check the pending list again: empty means another process applied them; otherwise surface the failure.
