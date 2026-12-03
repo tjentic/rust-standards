@@ -28,3 +28,7 @@ Owns `Result` and `Option` use, error types in libraries and at the binary edge,
   is denied, with `allow-unwrap-in-tests`. Why: the message records why the state is impossible. Source: the
   Book 9.3. `check-rust-standards` checks the lint settings (RS104, RS105) and that `unreachable!` and
   `panic!` carry a message (RS011).
+
+## Check
+
+For each fallible operation, check that it returns its own `thiserror` enum naming only its outcomes, that `anyhow` stays at the binary's top level, that a lower error crosses a layer inside a variant that keeps it as `#[source]`, and that a panic marks only a state that cannot occur.

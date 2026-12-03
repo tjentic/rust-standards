@@ -28,3 +28,7 @@ all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 module_name_repetitions = "warn"
 ```
+
+## Check
+
+Check that the Clippy table turns on `all` and `pedantic` with only the listed lints allowed and that warnings fail CI, and that a library documents every exported item with a summary and its `# Errors` and `# Panics`, without restating a name.
