@@ -5,6 +5,8 @@ description: Use when writing an SQLx migration file, the embedded migrator or t
 
 # SQLx migrations
 
+Owns SQLx migration files, how they are applied and the query macros' offline metadata.
+
 The `rust` plugin's persistence convention owns when migrations run, history immutability, concurrent first use and migration tests; [persistence](../persistence/SKILL.md) owns queries. Written against SQLx 0.9.
 
 ```sh

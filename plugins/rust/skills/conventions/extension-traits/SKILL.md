@@ -5,6 +5,8 @@ description: Use when adding a method to a Rust type the crate doesn't own, or w
 
 # Rust extension traits
 
+Owns how an extension trait is written: its form, name, receiver, methods, visibility and scope.
+
 [Domain design](../domain-design/SKILL.md#shared-behaviour) owns when behaviour belongs on one. First decide where the behaviour belongs, by case 3 of "Behaviour has a receiver": a crate-owned type takes an inherent method, a foreign value with a domain meaning gets a domain newtype, and only behaviour true of every value of the foreign type goes on an extension trait.
 
 - Write a crate-private extension of one type as an `impl` block under `easy-ext`'s `#[ext(<Type>Ext)]` (`cargo add easy-ext` if missing). Hand-write the trait and impl only where `#[ext]` cannot express it: an exported trait, one trait for several types, a blanket impl (`impl<T: Stream + ?Sized> StreamExt for T`) or a sealed trait.

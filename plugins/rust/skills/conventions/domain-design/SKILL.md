@@ -5,6 +5,8 @@ description: Use when modelling Rust values, newtypes, entities, aggregates, enu
 
 # Rust domain design
 
+Owns how values, newtypes, entities, enums and state transitions are modelled, and how traits carry shared behaviour.
+
 ## Values
 
 - An invariant-bearing value is a newtype with a private field, built only through a fallible associated function: `new -> Result<Self, XError>`, or a verb naming the work (`parse` for text, `decode` for bytes, `open` for a resource). `FromStr` and `TryFrom` are thin wrappers, added only when a caller needs them.

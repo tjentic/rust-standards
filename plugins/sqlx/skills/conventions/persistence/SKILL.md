@@ -5,6 +5,8 @@ description: Use when writing an SQLx pool, query, row type, transaction, sqlx::
 
 # SQLx persistence
 
+Owns SQLx pools, query construction, row mapping, transactions, `sqlx::Error` classification and SQLite connection setup.
+
 The `rust` plugin's persistence convention owns transaction scope, failure categories and SQLite engine rules, and its project layout convention owns adapter row types. [Migrations](../migrations/SKILL.md) owns the schema. Written against SQLx 0.9.
 
 ```rust

@@ -5,6 +5,8 @@ description: Use when changing Rust storage code, whatever the library, for tran
 
 # Persistence
 
+Owns library-independent storage rules: transactions, failure classification, schema lifecycle and tests.
+
 Library-independent storage rules. Each project chooses its persistence library; the `diesel`, `seaorm` and `sqlx` plugins in the tjentic marketplace hold those libraries' rules. [Project layout](../project-layout/SKILL.md) owns adapter and row types; [error handling](../error-handling/SKILL.md) owns errors.
 
 ```rust

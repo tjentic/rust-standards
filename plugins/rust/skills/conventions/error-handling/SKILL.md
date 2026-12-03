@@ -5,6 +5,8 @@ description: Use when using Result or Option, defining Rust error types in a lib
 
 # Rust errors
 
+Owns `Result` and `Option` use, error types in libraries and at the binary edge, propagation, and when a panic is acceptable.
+
 - Each fallible operation returns its own error enum, defined beside it and naming only the outcomes it can produce (`FinishError`, `TitleError`). Operations share one only when their outcomes are identical.
 - Error types derive `thiserror::Error`; `anyhow` appears only at the binary's top level (`main`, command dispatch). Every error type is `Error + Send + Sync`, with a lowercase `Display` message and no trailing punctuation. `check-rust-standards` checks `anyhow` placement (RS003), that each `*Error` derives `Error` (RS004), message punctuation (RS005) and `Send + Sync` boxes (RS006); review checks the lowercase start, since a message may begin with a proper noun.
 - A lower error crosses a layer inside a variant naming what failed, keeping the cause as `#[source]`, via `map_err`. Use `#[from]` only when a single call site can produce that source error.

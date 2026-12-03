@@ -5,6 +5,8 @@ description: Use when changing a Rust workspace, crate boundary, module tree, it
 
 # Rust project layout
 
+Owns workspace and crate layout, the module tree, visibility, and where dependencies are wired.
+
 ## File structure
 
 ```text
