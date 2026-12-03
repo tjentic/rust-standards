@@ -103,8 +103,9 @@ pub(super) struct Scan {
     /// Every other path the file names, as written.
     pub(super) paths: Vec<Located<ItemPath>>,
     pub(super) macros: Vec<Located<MacroCall>>,
-    /// Each `sql_query` call whose argument is a `format!` string, with or without `&`.
-    pub(super) formatted_queries: Vec<Located<()>>,
+    /// The callee of each `sql_query` call whose argument is a `format!` string, with or
+    /// without `&`, as written.
+    pub(super) formatted_queries: Vec<Located<ItemPath>>,
     /// The bounds of each boxed `dyn` type (`Box<dyn …>`), by path.
     pub(super) boxed_objects: Vec<Located<Vec<String>>>,
     pub(super) types: Vec<Located<TypeItem>>,
@@ -448,13 +449,15 @@ impl<'ast> Visit<'ast> for Scanner {
     }
 
     fn visit_expr_call(&mut self, call: &'ast syn::ExprCall) {
-        let names_sql_query = matches!(
-            &*call.func,
-            syn::Expr::Path(callee)
-                if callee.path.segments.last().is_some_and(|last| last.ident == "sql_query")
-        );
-        if names_sql_query && call.args.first().is_some_and(Expr::is_formatted) {
-            let located = self.located((), call.func.span());
+        if let syn::Expr::Path(callee) = &*call.func
+            && callee
+                .path
+                .segments
+                .last()
+                .is_some_and(|last| last.ident == "sql_query")
+            && call.args.first().is_some_and(Expr::is_formatted)
+        {
+            let located = self.located(ItemPath(callee.path.joined()), call.func.span());
             self.scan.formatted_queries.push(located);
         }
         visit::visit_expr_call(self, call);

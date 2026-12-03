@@ -115,7 +115,7 @@ it, and the checker checks that the lint table turns it on.
 | RS010 | An `#[ext]` block is named `<Type>Ext`, extends `str`, `Path`, `[T]`, `OsStr` or `CStr` rather than its owned form, and every method borrows `self` | [Extension traits](plugins/rust/skills/conventions/extension-traits/SKILL.md) |
 | RS011 | `unreachable!` and `panic!` say why | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
 | RS012 | A getter has no `get_` prefix | [Naming](plugins/rust/skills/conventions/naming/SKILL.md) |
-| RS013 | `sql_query` is never given a `format!` string | [Diesel persistence](plugins/diesel/skills/conventions/persistence/SKILL.md) |
+| RS013 | Diesel's `sql_query` is never given a `format!` string | [Diesel persistence](plugins/diesel/skills/conventions/persistence/SKILL.md) |
 | RS101–RS103 | Edition 2024, `rust-version` as a minor, and a `rust-toolchain.toml` pinned exactly for an application and to stable for a library, with Clippy, rustfmt and the minimal profile | [Toolchain](plugins/rust/skills/conventions/toolchain/SKILL.md) |
 | RS104 | The lint table sets Clippy `all` and `pedantic`, `unwrap_used`, `mod_module_files`, `module_name_repetitions`, and rustc `unsafe_code`, `unreachable_pub` and, in a library, `missing_docs` | [Code style](plugins/rust/skills/conventions/code-style/SKILL.md), [project layout](plugins/rust/skills/conventions/project-layout/SKILL.md) |
 | RS105 | `clippy.toml` or `.clippy.toml` sets `allow-unwrap-in-tests` | [Error handling](plugins/rust/skills/conventions/error-handling/SKILL.md) |
