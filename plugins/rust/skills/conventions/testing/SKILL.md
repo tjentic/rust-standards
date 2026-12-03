@@ -6,3 +6,7 @@ description: Use when writing or laying out Rust unit or integration tests, thei
 # Rust testing
 
 Unit tests sit in a `#[cfg(test)] mod tests` at the bottom of the file they test. Integration tests form one binary, `tests/it/main.rs`, with a module per area (RS009).
+
+## Check
+
+Check that unit tests sit in a `#[cfg(test)] mod tests` at the bottom of the file they test, and that integration tests form one `tests/it/main.rs` binary with a module per area.
