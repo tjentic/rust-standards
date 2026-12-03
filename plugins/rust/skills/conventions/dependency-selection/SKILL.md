@@ -19,7 +19,7 @@ Each project chooses its crates, as `dev:adopting-conventions` keeps them, excep
 ## Using what a dependency provides
 
 - Before writing a parser, encoder or conversion, use the library's own trait (serde's `Deserialize` and `Serialize`, rusqlite's `FromSql` and `ToSql`, `FromStr`), enabling the crate's feature for the foreign type. Write your own only when the library's behaviour conflicts with a contract, and record that contract beside the code.
-- Parse external data into typed wire structs (`#[derive(Deserialize)]`) at the adapter edge.
+- Parse external data into typed wire structs (`#[derive(Deserialize)]`) at the adapter edge, never navigating it as `serde_json::Value`.
 
 ```rust
 /// Timestamps as the workflow database stores them: RFC 3339 UTC text ending in `Z`.

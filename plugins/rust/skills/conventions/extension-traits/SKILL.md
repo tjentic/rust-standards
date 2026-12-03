@@ -12,7 +12,7 @@ description: Use when adding a method to a Rust type the crate doesn't own, or w
 - Extend the borrowed form (`impl str`, `impl Path`, `impl<T> [T]`, `impl Row<'_>`); owned values reach it through auto-deref.
 - Methods take `&self`. A conversion into a type (not an associated constructor such as `DateTime::from_stored(text)`) is a method on the source value (`row.time("started_at")`) or the library's own trait (`FromStr`, `FromSql`, `Deserialize`).
 - Name a method for the crate's meaning, a name the type neither has nor may get (`stamp`, not `to_rfc3339`); inherent methods win resolution, so an upstream addition would silently bypass the extension.
-- Leave the block private in the module whose code calls it (child modules see it). Once a module outside that tree needs it, move it to the module that owns the concept as `pub(crate) impl`. An exported extension trait is hand-written and sealed. Callers import it by name (`use crate::sqlite::RowExt;`).
+- Leave the block private in the module whose code calls it (child modules see it). Once a module outside that tree needs it, move it to the module that owns the concept as `pub(crate) impl`. An exported extension trait is hand-written and sealed. Callers import it by name (`use crate::sqlite::RowExt;`), never through a glob or prelude ([project layout](../project-layout/SKILL.md)).
 - Add only behaviour true of every value of the type in that scope: every row of the workflow database stores times as RFC 3339 text, so `RowExt::time` holds for all.
 - Prefer the library's own trait or crate feature when it does the job. [Dependency selection](../dependency-selection/SKILL.md)
 
