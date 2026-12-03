@@ -5,6 +5,8 @@ description: Use before writing general-purpose Rust code, when deciding whether
 
 # Rust dependency selection
 
+Owns when to take a dependency and how to use what a dependency already provides.
+
 Each project chooses its crates, as `dev:adopting-conventions` keeps them, except where a convention adopts one for every project (`easy-ext` in [extension traits](../extension-traits/SKILL.md), `newtype-uuid` in [domain design](../domain-design/SKILL.md#entities)).
 
 ## Taking a dependency

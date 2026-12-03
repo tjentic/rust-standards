@@ -5,6 +5,8 @@ description: Use when writing or reviewing the design of a Rust change, to check
 
 # Rust design checklist
 
+Owns what a design for Rust code must decide.
+
 `design:levels` says which work needs a design, and `design:approach` says what every design contains and how much of this list each level answers. Answer each decision below in the design, not the requirements, or say why it doesn't apply. Each answer follows the convention linked beside it.
 
 ## Structure

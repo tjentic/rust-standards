@@ -5,6 +5,8 @@ description: Use when writing or laying out Rust unit or integration tests, thei
 
 # Rust testing
 
+Owns unit and integration tests, their naming and layout, and fixtures.
+
 Unit tests sit in a `#[cfg(test)] mod tests` at the bottom of the file they test. Integration tests form one binary, `tests/it/main.rs`, with a module per area (RS009).
 
 ## Check

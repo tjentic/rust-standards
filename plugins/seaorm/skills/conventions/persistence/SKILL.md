@@ -5,6 +5,8 @@ description: Use when writing a SeaORM entity, ActiveModel write, upsert, transa
 
 # SeaORM persistence
 
+Owns SeaORM entities, ActiveModel writes, transactions, `DbErr` classification and connection setup.
+
 The `rust` plugin's persistence convention owns transaction scope, failure categories and SQLite engine rules, and its project layout convention owns adapter row types. [Migrations](../migrations/SKILL.md) owns the schema. Written against SeaORM 2.0.
 
 ```rust

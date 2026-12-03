@@ -5,6 +5,8 @@ description: Use when writing a sea-orm-migration migration, or code that applie
 
 # SeaORM migrations
 
+Owns how a SeaORM project writes and applies migrations.
+
 The `rust` plugin's persistence convention owns when migrations run, history immutability, concurrent first use and migration tests; [persistence](../persistence/SKILL.md) owns entities.
 
 ```rust
