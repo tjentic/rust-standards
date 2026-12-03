@@ -28,7 +28,7 @@ tests/
     main.rs       # the one integration-test binary
 ```
 
-Split for a concrete reason, the package becomes a workspace:
+A workspace:
 
 ```text
 Cargo.toml        # [workspace] only
@@ -39,17 +39,17 @@ crates/
 
 ## Rules
 
-- One package: logic in `lib.rs`, a thin `main.rs` (RS002: only imports, module declarations, `main` and `run`). Split into a workspace only for a concrete reason (compile parallelism, isolating a heavy dependency, a second binary, publishing), by subsystem, never by layer.
-- Workspace crates sit flat in `crates/<crate-name>/`, each folder named exactly as its crate; only published crates take the project prefix (RS107).
-- A crate with I/O boundaries has a `domain` module whose areas hold their model, port traits (`ports.rs`) and use cases (`service.rs`). Adapters are top-level modules named for what they adapt (`cli`, `sqlite`, `terminal`), never `application` or `infrastructure`. A pure library groups by concept. RS007 checks `domain` names no other top-level module, no I/O module or crate, no clock and no `print!` family; RS008 checks the module names.
-- Shared domain vocabulary is a domain module named for its concept (`domain::id`), never a `shared` or `common` bucket (RS008).
-- A module with children is `foo.rs` plus `foo/` (clippy `mod_module_files`).
-- Items are private by default, `pub(crate)` for sharing inside the crate, `pub` only for exported API, with rustc `unreachable_pub = "warn"`.
-- An application gives each item one path and re-exports nothing. A library may `pub use` its API at the crate root and re-export dependency types its API exposes (RS001). No glob imports except `use super::*` in test modules (`wildcard_imports`).
-- `main` (or one `run` it calls) is the composition root: it reads input, configuration and the clock, constructs the adapters and passes them to the domain by reference or generic parameter. No dependency-injection container.
-- Adapters own their wire and row types and convert them into domain types with `TryFrom` or `From` at the edge; domain types derive no serde traits; wire types carry them (RS007).
+- Keep one package: logic in `lib.rs`, a thin `main.rs` (RS002: only imports, module declarations, `main` and `run`). Split into a workspace only for a concrete reason (compile parallelism, isolating a heavy dependency, a second binary, publishing), by subsystem, not by layer.
+- Put workspace crates flat in `crates/<crate-name>/`, each folder named exactly as its crate; only published crates take the project prefix (RS107).
+- Give a crate with I/O boundaries a `domain` module whose areas hold their model, port traits (`ports.rs`) and use cases (`service.rs`). Make adapters top-level modules named for what they adapt (`cli`, `sqlite`, `terminal`), not `application` or `infrastructure`. Group a pure library by concept. RS007 checks `domain` names no other top-level module, no I/O module or crate, no clock and no `print!` family; RS008 checks the module names.
+- Put shared domain vocabulary in a domain module named for its concept (`domain::id`), not a `shared` or `common` bucket (RS008).
+- Write a module with children as `foo.rs` plus `foo/` (clippy `mod_module_files`).
+- Make items private by default, `pub(crate)` for sharing inside the crate and `pub` only for exported API, with rustc `unreachable_pub = "warn"`.
+- In an application, give each item one path and re-export nothing. A library may `pub use` its API at the crate root and re-export dependency types its API exposes (RS001). Import by name, with a glob only for `use super::*` in test modules (`wildcard_imports`).
+- Make `main`, or one `run` it calls, the composition root: it reads input, configuration and the clock, constructs the adapters and passes them to the domain by reference or generic parameter, without a dependency-injection container.
+- Adapters own their wire and row types and convert them into domain types with `TryFrom` or `From` at the edge; wire types carry the serde derives, domain types none (RS007).
 
-See the [testing convention](../testing/SKILL.md) for integration-test layout.
+[Testing](../testing/SKILL.md) owns integration-test layout.
 
 ## Check
 
