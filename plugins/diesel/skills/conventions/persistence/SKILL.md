@@ -53,4 +53,4 @@ fn open(conn: &mut SqliteConnection, row: &NewSession) -> QueryResult<Session> {
 
 ## Check
 
-Check row mapping, value binding and failure classification, verified against a real temporary database.
+Check row mapping, value binding, statement construction and failure classification, verified against a real temporary database. A statement with an unbindable part comes from a `match` over string constants, never from input.

@@ -44,7 +44,7 @@
 | --- | --- | --- |
 | Flag only the inline form | Yes | Following a statement built elsewhere needs data flow, which a syntax-only checker lacks. |
 
-Rust checklist: modules and tests answered above; crates, visibility, domain types, ports, errors, dependencies and toolchain unchanged.
+Rust checklist: modules are `domain/source/scan.rs`, which collects the calls, and `domain/source/rules.rs`, which reports them; tests are the cases in section 3; the rest is unchanged. Python checklist: unchanged.
 
 ---
 
