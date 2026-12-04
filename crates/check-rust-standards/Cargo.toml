@@ -2,7 +2,7 @@
 name = "check-rust-standards"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.95"
+rust-version = "1.100"
 description = "Check a Rust project against the Rust standards that need no judgment"
 publish = false
 
