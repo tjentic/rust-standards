@@ -564,9 +564,9 @@ impl Source {
             .collect()
     }
 
-    /// Raw SQL is bound with `.bind`, never built with `format!`. Only Diesel's `sql_query`
-    /// counts: `diesel::sql_query` or `diesel::dsl::sql_query`, or `sql_query` in a file that
-    /// imports it.
+    /// Raw SQL is bound with `.bind`, never built with `format!`; a part that cannot be bound
+    /// is chosen by a `match` over string constants. Only Diesel's `sql_query` counts:
+    /// `diesel::sql_query` or `diesel::dsl::sql_query`, or `sql_query` in a file that imports it.
     pub(super) fn formatted_sql(&self) -> Vec<Diagnostic> {
         let imported = self
             .scan
@@ -585,7 +585,9 @@ impl Source {
                 self.at(
                     call.line,
                     Rule::FormattedSql,
-                    "write the SQL as a literal and bind each value with .bind, never format!",
+                    "write the SQL as a literal and bind each value with .bind, never format!; \
+                     choose a part that cannot be bound, such as a PRAGMA value or table name, \
+                     with a match over string constants",
                 )
             })
             .collect()

@@ -456,6 +456,23 @@ fn raw_sql_through_the_dsl_module_is_checked_too() {
 }
 
 #[test]
+fn a_statement_chosen_by_match_over_constants_is_not_flagged() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        &format!(
+            "{SQLITE}use diesel::sql_query;\nfn read(count: bool) {{\n    \
+             let statement = match count {{\n        \
+             true => \"PRAGMA user_version = 1\",\n        \
+             false => \"PRAGMA user_version = 2\",\n    }};\n    \
+             sql_query(statement);\n}}\n"
+        ),
+    );
+
+    assert_eq!(project.findings(), Vec::<String>::new());
+}
+
+#[test]
 fn a_sql_query_function_of_another_library_is_not_diesels() {
     let project = Project::application();
     project.write(
