@@ -13,24 +13,12 @@ Use Python 3.14 or newer and uv for the generator (plugin-template requires it).
 when changing its implementation or tests. Apply the
 [Rust conventions](plugins/rust/skills/conventions/) to generated Rust projects.
 
-```sh
-uv sync --locked
-uv run --locked ruff format --check
-uv run --locked ruff check
-uv run --locked mypy
-uv run --locked pytest
-uv build
-```
 
 The standards checker in `crates/check-rust-standards/` is Rust, built with the toolchain
 `rust-toolchain.toml` pins and held to the conventions it checks.
 
-```sh
-cargo fmt --all --check
-cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
-cargo test --locked --workspace --all-features
-cargo run --locked --quiet -p check-rust-standards -- --root .
-```
+CI runs the Python and Rust checks on each pull request's head.
+
 
 ## Merging
 
