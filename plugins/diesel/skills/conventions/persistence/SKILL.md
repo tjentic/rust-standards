@@ -34,7 +34,7 @@ fn open(conn: &mut SqliteConnection, row: &NewSession) -> QueryResult<Session> {
 
 ## Queries
 
-- Use the query DSL, which binds every value; send raw SQL through `sql_query` with every value bound by `.bind::<SqlType, _>(value)`, never built with `format!` (RS013 checks the inline form). For SQL whose variable part cannot be bound, such as a PRAGMA value or a table name, choose the statement with a `match` over a fixed set of string constants, never from input.
+- Use the query DSL, which binds every value; send raw SQL through `sql_query` with every value bound by `.bind::<SqlType, _>(value)`, never built with `format!` (RS013 checks the inline form). For SQL whose variable part cannot be bound, such as a PRAGMA mode or a table name, choose the whole statement with a `match` over a fixed set of string constants, never from input.
 - Use `.optional()` where absence is normal; `get_result` and `first` otherwise return `Error::NotFound`.
 - Upsert by a natural unique key with `insert_into(..).values(..).on_conflict(columns)` and `do_update().set(..)` or `do_nothing()`.
 

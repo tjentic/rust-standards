@@ -465,7 +465,10 @@ fn a_statement_chosen_by_match_over_constants_is_not_flagged() {
              let statement = match count {{\n        \
              true => \"PRAGMA user_version = 1\",\n        \
              false => \"PRAGMA user_version = 2\",\n    }};\n    \
-             sql_query(statement);\n}}\n"
+             sql_query(statement);\n    \
+             sql_query(match count {{\n        \
+             true => \"PRAGMA user_version = 1\",\n        \
+             false => \"PRAGMA user_version = 2\",\n    }});\n}}\n"
         ),
     );
 
