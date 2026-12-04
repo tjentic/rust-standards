@@ -395,8 +395,7 @@ impl Package {
             .filter(|path| {
                 let parts = path
                     .strip_prefix(&tests)
-                    .map(|inner| inner.iter().collect::<Vec<_>>())
-                    .unwrap_or_default();
+                    .map_or_default(|inner| inner.iter().collect::<Vec<_>>());
                 parts.len() == 1 || (parts.len() == 2 && parts[1] == "main.rs" && parts[0] != "it")
             })
             .map(|path| {
