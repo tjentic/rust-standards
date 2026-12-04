@@ -13,12 +13,10 @@ Use Python 3.14 or newer and uv for the generator (plugin-template requires it).
 when changing its implementation or tests. Apply the
 [Rust conventions](plugins/rust/skills/conventions/) to generated Rust projects.
 
-
 The standards checker in `crates/check-rust-standards/` is Rust, built with the toolchain
 `rust-toolchain.toml` pins and held to the conventions it checks.
 
 CI runs the Python and Rust checks on each pull request's head.
-
 
 ## Merging
 
