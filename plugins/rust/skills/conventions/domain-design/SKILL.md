@@ -43,7 +43,7 @@ pub(crate) fn restore(id: LaunchId, …, session: Option<Handle>) -> Result<Self
 - Accept a capability through generics (`impl Trait`, `<T: Trait>`), and `dyn Trait` only for a mixed collection or to erase a type at a boundary. Share behaviour through small traits with default methods.
 - Make a function centred on one value a method, on the first receiver that fits:
   1. A type the crate owns (`State`, `Answer`): an inherent method (`state.check(…)`).
-  2. A foreign value with a domain meaning (a path that is the publication record, a string that is a commit): a domain newtype owning that meaning (`publication.revision()`, `Commit::parse(text)`), never an extension method.
+  2. A foreign value with a domain meaning (a path that is the publication record, a string that is a commit): a domain newtype wrapping the value and owning that meaning (`publication.revision()`, `Commit::parse(text)`), not the foreign type itself.
   3. Behaviour true of every value of a foreign type (`Path`, `SystemTime`): an extension trait method (`path.stamp()`) written with `easy-ext`'s `#[ext]` per [extension traits](../extension-traits/SKILL.md).
 
   Keep a free function only for work with no single receiver, such as a network request built from arguments. Check every new free function against these cases.
