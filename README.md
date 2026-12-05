@@ -96,6 +96,8 @@ cargo install --locked --git https://github.com/tjentic/rust-standards.git --rev
 check-rust-standards --root .
 ```
 
+Installing needs Rust 1.100 or newer, the checker's own `rust-version`. rustup picks the toolchain from the folder you run it in, so a project that pins an older one installs it with `cargo +stable install ...` instead.
+
 It skips Cargo's build output and any checkout nested inside the root, such as a Git worktree, and reads a workspace's members from its `members` and `exclude`. A path dependency Cargo adds to a workspace without listing it in `members` is read as its own project.
 
 Pin `<commit>` to a full commit of this repository in CI. A rule that Clippy or rustc can check is left to
