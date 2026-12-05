@@ -38,6 +38,11 @@ pub(crate) struct Source {
 }
 
 impl Source {
+    /// The syntax of a file's `text`.
+    pub(crate) fn parse(text: &str) -> syn::Result<syn::File> {
+        scan::parse(text)
+    }
+
     /// The file at `path` holding `module` of a crate, `test_only` when every item in it is
     /// compiled only for tests, in a package that builds a binary when `application`.
     pub(crate) fn new(

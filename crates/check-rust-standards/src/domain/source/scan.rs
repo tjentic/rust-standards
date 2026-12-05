@@ -1,9 +1,9 @@
 use easy_ext::ext;
-use proc_macro2::{Span, TokenStream};
+use proc_macro2::{Delimiter, Group, Span, TokenStream, TokenTree};
 use syn::{
-    Attribute, Expr, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path, Token,
-    Type, UseTree, Visibility,
-    parse::{Parse, ParseStream},
+    Attribute, Expr, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path,
+    ReceiverKind, Token, Type, UseTree, Visibility,
+    parse::ParseStream,
     punctuated::Punctuated,
     spanned::Spanned,
     visit::{self, Visit},
@@ -253,18 +253,61 @@ impl str {
     }
 }
 
-/// easy-ext's `pub(crate) impl str { … }`, which is not Rust grammar until the macro removes
-/// the visibility. syn keeps it as verbatim tokens.
-struct VisibleImpl(ItemImpl);
+/// Parse a Rust file, accepting easy-ext's `pub(crate) impl str { … }`.
+///
+/// That is not Rust grammar until the macro removes the visibility, and syn rejects it, so the
+/// visibility is dropped from the tokens before they are parsed. Spans stay those of the file.
+pub(super) fn parse(text: &str) -> syn::Result<syn::File> {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let text = match text.strip_prefix("#!") {
+        // A shebang line, left empty so the lines after it keep their numbers.
+        Some(rest) if !rest.trim_start().starts_with('[') => {
+            text.find('\n').map_or("", |end| &text[end..])
+        }
+        _ => text,
+    };
+    let tokens: TokenStream = text.parse()?;
+    syn::parse2(without_visible_impls(tokens))
+}
 
-impl Parse for VisibleImpl {
-    fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
-        let attrs = input.call(Attribute::parse_outer)?;
-        input.parse::<Visibility>()?;
-        let mut item: ItemImpl = input.parse()?;
-        item.attrs = attrs;
-        Ok(Self(item))
+/// The tokens without the visibility before an `impl` block.
+fn without_visible_impls(tokens: TokenStream) -> TokenStream {
+    let trees: Vec<TokenTree> = tokens.into_iter().collect();
+    let mut kept = Vec::with_capacity(trees.len());
+    let mut index = 0;
+    while index < trees.len() {
+        if let Some(end) = visible_impl_start(&trees[index..]) {
+            index += end;
+            continue;
+        }
+        kept.push(match &trees[index] {
+            TokenTree::Group(group) => {
+                let mut inner =
+                    Group::new(group.delimiter(), without_visible_impls(group.stream()));
+                inner.set_span(group.span());
+                TokenTree::Group(inner)
+            }
+            other => other.clone(),
+        });
+        index += 1;
     }
+    kept.into_iter().collect()
+}
+
+/// How many tokens of a visibility (`pub` or `pub(crate)`) lead `trees`, when an `impl` block
+/// follows it. An `impl(crate) trait` restriction is the visibility of a trait, not a block.
+fn visible_impl_start(trees: &[TokenTree]) -> Option<usize> {
+    let is_ident = |tree: Option<&TokenTree>, name: &str| matches!(tree, Some(TokenTree::Ident(ident)) if ident == name);
+    let is_parenthesis = |tree: Option<&TokenTree>| matches!(tree, Some(TokenTree::Group(group)) if group.delimiter() == Delimiter::Parenthesis);
+    if !is_ident(trees.first(), "pub") {
+        return None;
+    }
+    let end = if is_parenthesis(trees.get(1)) { 2 } else { 1 };
+    let restricts_trait = is_parenthesis(trees.get(end + 1))
+        && ["trait", "unsafe", "auto", "const"]
+            .iter()
+            .any(|keyword| is_ident(trees.get(end + 2), keyword));
+    (is_ident(trees.get(end), "impl") && !restricts_trait).then_some(end)
 }
 
 /// Standard containers whose extension may be named for what they hold.
@@ -369,13 +412,13 @@ impl Scanner {
             .map(|function| {
                 let receiver = match function.sig.receiver() {
                     None => Receiver::Missing,
-                    Some(receiver)
-                        if receiver.reference.is_some()
-                            || matches!(*receiver.ty, Type::Reference(_)) =>
-                    {
-                        Receiver::Borrowed
-                    }
-                    Some(_) => Receiver::Owned,
+                    Some(receiver) => match &receiver.kind {
+                        ReceiverKind::Reference(..) => Receiver::Borrowed,
+                        ReceiverKind::Typed(_, ty) if matches!(**ty, Type::Reference(_)) => {
+                            Receiver::Borrowed
+                        }
+                        _ => Receiver::Owned,
+                    },
                 };
                 let method = Method {
                     name: function.sig.ident.to_string(),
@@ -390,12 +433,6 @@ impl Scanner {
 
 impl<'ast> Visit<'ast> for Scanner {
     fn visit_item(&mut self, item: &'ast Item) {
-        if let Item::Verbatim(tokens) = item {
-            if let Ok(VisibleImpl(implementation)) = syn::parse2(tokens.clone()) {
-                self.visit_item(&Item::Impl(implementation));
-            }
-            return;
-        }
         self.within_tests(item.attributes(), |scanner| {
             visit::visit_item(scanner, item);
         });
@@ -541,7 +578,7 @@ impl<'ast> Visit<'ast> for Scanner {
             _ => String::new(),
         };
         let value = Impl {
-            trait_path: item.trait_.as_ref().map(|(_, path, _)| path.joined()),
+            trait_path: item.trait_.as_ref().map(|(path, _)| path.joined()),
             outer,
             names: item.self_ty.extension_names(),
             extension,
