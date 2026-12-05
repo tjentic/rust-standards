@@ -385,7 +385,7 @@ impl Checkout {
                     continue;
                 }
                 let text = self.text(&file.path)?;
-                let syntax = syn::parse_file(&text).map_err(|source| ReadError::Rust {
+                let syntax = Source::parse(&text).map_err(|source| ReadError::Rust {
                     path: file.path.clone(),
                     source,
                 })?;

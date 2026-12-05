@@ -1,9 +1,9 @@
 use easy_ext::ext;
 use proc_macro2::{Span, TokenStream};
 use syn::{
-    Attribute, Expr, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path, Token,
-    Type, UseTree, Visibility,
-    parse::{Parse, ParseStream},
+    Attribute, Expr, Ident, ImplItemFn, Item, ItemImpl, ItemMod, ItemUse, LitStr, Path,
+    ReceiverKind, Token, Type, UseTree, Visibility,
+    parse::ParseStream,
     punctuated::Punctuated,
     spanned::Spanned,
     visit::{self, Visit},
@@ -253,20 +253,6 @@ impl str {
     }
 }
 
-/// easy-ext's `pub(crate) impl str { … }`, which is not Rust grammar until the macro removes
-/// the visibility. syn keeps it as verbatim tokens.
-struct VisibleImpl(ItemImpl);
-
-impl Parse for VisibleImpl {
-    fn parse(input: ParseStream<'_>) -> syn::Result<Self> {
-        let attrs = input.call(Attribute::parse_outer)?;
-        input.parse::<Visibility>()?;
-        let mut item: ItemImpl = input.parse()?;
-        item.attrs = attrs;
-        Ok(Self(item))
-    }
-}
-
 /// Standard containers whose extension may be named for what they hold.
 const CONTAINERS: [&str; 6] = ["Option", "Result", "Vec", "Box", "Rc", "Arc"];
 
@@ -369,13 +355,13 @@ impl Scanner {
             .map(|function| {
                 let receiver = match function.sig.receiver() {
                     None => Receiver::Missing,
-                    Some(receiver)
-                        if receiver.reference.is_some()
-                            || matches!(*receiver.ty, Type::Reference(_)) =>
-                    {
-                        Receiver::Borrowed
-                    }
-                    Some(_) => Receiver::Owned,
+                    Some(receiver) => match &receiver.kind {
+                        ReceiverKind::Reference(..) => Receiver::Borrowed,
+                        ReceiverKind::Typed(_, ty) if matches!(**ty, Type::Reference(_)) => {
+                            Receiver::Borrowed
+                        }
+                        _ => Receiver::Owned,
+                    },
                 };
                 let method = Method {
                     name: function.sig.ident.to_string(),
@@ -390,12 +376,6 @@ impl Scanner {
 
 impl<'ast> Visit<'ast> for Scanner {
     fn visit_item(&mut self, item: &'ast Item) {
-        if let Item::Verbatim(tokens) = item {
-            if let Ok(VisibleImpl(implementation)) = syn::parse2(tokens.clone()) {
-                self.visit_item(&Item::Impl(implementation));
-            }
-            return;
-        }
         self.within_tests(item.attributes(), |scanner| {
             visit::visit_item(scanner, item);
         });
@@ -541,7 +521,7 @@ impl<'ast> Visit<'ast> for Scanner {
             _ => String::new(),
         };
         let value = Impl {
-            trait_path: item.trait_.as_ref().map(|(_, path, _)| path.joined()),
+            trait_path: item.trait_.as_ref().map(|(path, _)| path.joined()),
             outer,
             names: item.self_ty.extension_names(),
             extension,
