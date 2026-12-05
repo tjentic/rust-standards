@@ -4,7 +4,7 @@ mod scan;
 use std::path::PathBuf;
 
 use super::diagnostic::Diagnostic;
-use scan::Scan;
+use scan::{Scan, StrExt};
 
 /// The kind of crate a source file is compiled into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -40,7 +40,7 @@ pub(crate) struct Source {
 impl Source {
     /// The syntax of a file's `text`.
     pub(crate) fn parse(text: &str) -> syn::Result<syn::File> {
-        scan::parse(text)
+        text.syntax()
     }
 
     /// The file at `path` holding `module` of a crate, `test_only` when every item in it is
