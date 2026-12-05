@@ -537,8 +537,7 @@ impl<'ast> Visit<'ast> for Scanner {
                 .path
                 .segments
                 .last()
-                .map(|segment| segment.ident.to_string())
-                .unwrap_or_default(),
+                .map_or_default(|segment| segment.ident.to_string()),
             _ => String::new(),
         };
         let value = Impl {
