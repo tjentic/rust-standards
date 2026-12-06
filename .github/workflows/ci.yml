@@ -25,8 +25,8 @@ jobs:
       - run: uv run --locked ruff check
       - run: uv run --locked mypy
       - run: uv run --locked pytest
-      - run: uv tool run --isolated --python 3.15 --from git+https://github.com/tjentic/python-standards.git@c09302cb4ab262007a56927dc933037e3d01c3f7 check-python-standards --root .
-      - run: uv tool run --isolated --python 3.14 --from "git+https://github.com/tjentic/learning-standards.git@2bbe2e21a0e6e438cc22cab245bd0e8fdab90dbe#subdirectory=packages/learning" learning check standards/guide/concepts.toml
+      - run: uv tool run --isolated --python 3.15 --from git+https://github.com/tjentic/python-standards.git@f8845b5b00d7240c1f7ed2965511397fab867fa2 check-python-standards --root .
+      - run: uv tool run --isolated --python 3.14 --from "git+https://github.com/tjentic/learning-standards.git@ff93117dd29cf5dbfcd9c97fb2dc6e616198d909#subdirectory=packages/learning" learning check standards/guide/concepts.toml
       - run: uv build
       - name: Check the standards checker
         shell: bash
