@@ -1,6 +1,6 @@
 ---
 name: code-excerpts
-description: Use when quoting Rust source in a review, explanation or other written answer.
+description: Use when quoting Rust code in a review, explanation, chat reply or other written answer.
 ---
 
 # Rust code excerpts

@@ -1,6 +1,6 @@
 ---
 name: migrations
-description: Use when writing an SQLx migration file, the embedded migrator or the query macros' .sqlx offline metadata.
+description: Use when writing, changing or reviewing an SQLx migration file, the embedded sqlx::migrate! migrator, or the query macros' .sqlx offline metadata.
 ---
 
 # SQLx migrations

@@ -1,6 +1,6 @@
 ---
 name: testing
-description: Use when writing or laying out Rust unit or integration tests, their names or fixtures.
+description: "Use when writing, changing or reviewing Rust tests: #[test] functions, integration tests under tests/, their names, fixtures and layout."
 ---
 
 # Rust testing

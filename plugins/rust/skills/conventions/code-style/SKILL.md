@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: Use when formatting or commenting Rust, documenting Rust items, or changing lint policy above the repository's Clippy configuration.
+description: "Use when writing, editing or reviewing any Rust code: formatting, comments, doc comments, lint attributes such as #[allow], or the lint policy in Cargo.toml or clippy.toml."
 ---
 
 # Rust style

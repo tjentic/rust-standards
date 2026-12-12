@@ -1,6 +1,6 @@
 ---
 name: naming
-description: Use when naming or renaming a Rust type, function, method, module or variable.
+description: Use when naming or renaming any Rust type, function, method, module, field or variable, including while writing new code.
 ---
 
 # Rust naming

@@ -1,6 +1,6 @@
 ---
 name: error-handling
-description: Use when using Result or Option, defining Rust error types in a library or at the binary edge, propagating errors, or deciding whether a panic is acceptable.
+description: Use when writing or reviewing Rust that returns, handles or discards a Result or Option, uses ?, unwrap, expect, panic! or unreachable!, or defines an error type.
 ---
 
 # Rust errors

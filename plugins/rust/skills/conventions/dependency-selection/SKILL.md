@@ -1,6 +1,6 @@
 ---
 name: dependency-selection
-description: Use before writing general-purpose Rust code, when deciding whether to take a crate and which one, and when using what a dependency already provides.
+description: Use when choosing whether to take a crate and which one, adding one, using what a dependency already provides, or before writing or while reviewing general-purpose Rust, such as parsing or retries.
 ---
 
 # Rust dependency selection

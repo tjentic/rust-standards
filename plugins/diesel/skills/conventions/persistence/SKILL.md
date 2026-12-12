@@ -1,6 +1,6 @@
 ---
 name: persistence
-description: Use when writing a Diesel schema module, row type, query, upsert, transaction, diesel::result::Error or SQLite connection.
+description: "Use when writing, changing or reviewing Diesel code: a table! schema module, row struct, query, upsert, transaction, diesel::result::Error or SQLite connection."
 ---
 
 # Diesel persistence
