@@ -1,6 +1,6 @@
 ---
 name: dependency-selection
-description: Use when choosing whether to take a crate and which one, adding one to Cargo.toml, or before writing or while reviewing general-purpose Rust, such as parsing, retries or path handling.
+description: Use when choosing whether to take a crate and which one, adding one, using what a dependency already provides, or before writing or while reviewing general-purpose Rust, such as parsing or retries.
 ---
 
 # Rust dependency selection

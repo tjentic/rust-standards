@@ -1,6 +1,6 @@
 ---
 name: error-handling
-description: Use when writing or reviewing Rust that returns Result or Option, uses ?, unwrap, expect or panic!, or defines an error type.
+description: Use when writing or reviewing Rust that returns, handles or discards a Result or Option, uses ?, unwrap, expect, panic! or unreachable!, or defines an error type.
 ---
 
 # Rust errors

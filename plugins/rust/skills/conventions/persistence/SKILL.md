@@ -1,6 +1,6 @@
 ---
 name: persistence
-description: "Use when writing or changing Rust code that reads or writes a database, whatever the library: transactions, error classification, schema setup and migrations, or storage tests."
+description: "Use when writing, changing or reviewing Rust code that reads or writes a database, whatever the library: transactions, error classification, schema setup and migrations, or storage tests."
 ---
 
 # Persistence

@@ -1,6 +1,6 @@
 ---
 name: toolchain
-description: Use when editing or reviewing Cargo.toml profiles, features or edition, rust-toolchain.toml, Clippy or rustfmt configuration, or Rust CI and packaging.
+description: Use when starting a Rust package, running or changing the fmt, Clippy and test gate, or editing or reviewing Cargo.toml profiles, features or edition, rust-toolchain.toml, Clippy or rustfmt configuration, or Rust CI.
 ---
 
 # Rust toolchain

@@ -1,6 +1,6 @@
 ---
 name: code-style
-description: "Use when writing, editing or reviewing any Rust code: formatting, comments, doc comments, or lint attributes such as #[allow] and #[expect]."
+description: "Use when writing, editing or reviewing any Rust code: formatting, comments, doc comments, lint attributes such as #[allow], or the lint policy in Cargo.toml or clippy.toml."
 ---
 
 # Rust style
