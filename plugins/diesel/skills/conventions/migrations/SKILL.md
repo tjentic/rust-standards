@@ -1,6 +1,6 @@
 ---
 name: migrations
-description: Use when writing a Diesel migration, the embedded diesel_migrations migrator or schema.rs regeneration.
+description: Use when writing or changing a Diesel migration's up.sql or down.sql, the embedded diesel_migrations migrator, or regenerating schema.rs.
 ---
 
 # Diesel migrations

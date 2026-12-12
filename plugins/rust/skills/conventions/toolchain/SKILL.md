@@ -1,6 +1,6 @@
 ---
 name: toolchain
-description: Use when changing a Rust toolchain pin, edition, Cargo profiles or features, the fmt, Clippy and test gate, packaging or CI.
+description: Use when editing Cargo.toml profiles, features or edition, rust-toolchain.toml, Clippy or rustfmt configuration, or Rust CI and packaging.
 ---
 
 # Rust toolchain

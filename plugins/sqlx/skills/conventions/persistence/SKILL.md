@@ -1,6 +1,6 @@
 ---
 name: persistence
-description: Use when writing an SQLx pool, query, row type, transaction, sqlx::Error or SQLite connection.
+description: "Use when writing or changing SQLx code: a pool, query or query_as call, row struct, transaction, sqlx::Error or SQLite connection."
 ---
 
 # SQLx persistence

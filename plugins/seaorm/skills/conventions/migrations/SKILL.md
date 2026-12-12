@@ -1,6 +1,6 @@
 ---
 name: migrations
-description: Use when writing a sea-orm-migration migration, or code that applies migrations at startup.
+description: Use when writing or changing a sea-orm-migration migration, or code that applies migrations at startup.
 ---
 
 # SeaORM migrations

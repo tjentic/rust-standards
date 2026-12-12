@@ -1,6 +1,6 @@
 ---
 name: persistence
-description: Use when writing a SeaORM entity, ActiveModel write, upsert, transaction, DbErr or connection.
+description: "Use when writing or changing SeaORM code: an entity, ActiveModel insert or update, upsert, transaction, DbErr or connection."
 ---
 
 # SeaORM persistence

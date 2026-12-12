@@ -1,6 +1,6 @@
 ---
 name: design-checklist
-description: Use when writing or reviewing the design of a Rust change, to check that it decides the crates, modules, domain types, ports, error enums, dependencies and tests before any code.
+description: Use when writing or reviewing the design of a Rust change, before its code, to check that it decides crates, modules, domain types, ports, errors, dependencies and tests.
 ---
 
 # Rust design checklist

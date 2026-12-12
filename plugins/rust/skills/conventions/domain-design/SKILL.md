@@ -1,6 +1,6 @@
 ---
 name: domain-design
-description: Use when modelling Rust values, newtypes, entities, aggregates, enums, state transitions or domain events, or deciding which type or trait owns a behavior.
+description: Use when writing, changing or reviewing any Rust function, method, struct, enum, trait or impl block, including small helpers, to decide which type owns the behaviour and how values are modelled.
 ---
 
 # Rust domain design
