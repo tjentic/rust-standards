@@ -1,6 +1,6 @@
 ---
 name: extension-traits
-description: Use when writing a Rust helper or free function whose first parameter is a foreign type such as &str, &Path, &Row or DateTime, or adding a method to a type the crate doesn't own.
+description: Use when writing or reviewing a Rust helper or free function whose first parameter is a foreign type such as &str, &Path, &Row or DateTime, or adding a method to a type the crate doesn't own.
 ---
 
 # Rust extension traits
