@@ -9,7 +9,7 @@ learning map and teaching guide. Use the shared `dev:adopting-conventions` task
 for changes to a shared rule, including rules implemented by the generator.
 
 Use Python 3.14 or newer and uv for the generator (plugin-template requires it). Follow the
-[pinned Python standards](https://github.com/tjentic/python-standards/tree/8a3bf5a435227cfbc681d20e4a0286e7d8d30887/standards)
+[pinned Python standards](https://github.com/tommystandards/python-standards/tree/8a3bf5a435227cfbc681d20e4a0286e7d8d30887/standards)
 when changing its implementation or tests. Apply the
 [Rust conventions](plugins/rust/skills/conventions/) to generated Rust projects.
 

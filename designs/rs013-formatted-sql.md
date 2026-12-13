@@ -6,7 +6,7 @@
 | Level | Brief: a checker rule and a convention change in a publisher |
 | Owner | Tommy |
 | Changes | `check-rust-standards` RS013, `diesel:persistence`, the README rule table |
-| Links | [tjentic/rust-standards#37](https://github.com/tjentic/rust-standards/pull/37) |
+| Links | [tommystandards/rust-standards#37](https://github.com/tommystandards/rust-standards/pull/37) |
 
 ### In 30 seconds
 

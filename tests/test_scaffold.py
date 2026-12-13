@@ -26,21 +26,23 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     claude = json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))
     assert claude["enabledPlugins"] == {plugin: True}
     assert claude["extraKnownMarketplaces"] == {
-        "tjentic": {"source": {"source": "github", "repo": "tjentic/marketplace"}}
+        "tjentic": {
+            "source": {"source": "github", "repo": "tommystandards/marketplace"}
+        }
     }
     codex = tomllib.loads((project / ".codex/config.toml").read_text(encoding="utf-8"))
     assert codex["plugins"] == {plugin: {"enabled": True}}
     assert codex["marketplaces"] == {
         "tjentic": {
             "source_type": "git",
-            "source": "https://github.com/tjentic/marketplace.git",
+            "source": "https://github.com/tommystandards/marketplace.git",
         }
     }
     assert (project / ".github/workflows/repository-standards.yml").is_file()
     assert (project / "src/lib.rs").is_file()
     assert (project / "src/main.rs").exists() is (not library)
     assert (project / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"
-    assert "https://github.com/tjentic/rust-standards" in (
+    assert "https://github.com/tommystandards/rust-standards" in (
         project / "AGENTS.md"
     ).read_text(encoding="utf-8")
     cargo = (project / "Cargo.toml").read_text(encoding="utf-8")
