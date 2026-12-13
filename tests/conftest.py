@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-MARKETPLACE_URL = "https://github.com/tjentic/marketplace.git"
+MARKETPLACE_URL = "https://github.com/tommystandards/marketplace.git"
 
 PLUGINS = """\
 name = "tjentic"
