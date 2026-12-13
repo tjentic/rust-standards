@@ -54,6 +54,8 @@ For a PR or working change, use [the shared `dev:review` skill](https://github.c
 
 When upgrading from the old per-repository marketplace (`rust@tjentic-rust`), run `repo-standards apply . --select rust` to replace it with `rust@tjentic`, then reinstall from `tommystandards/marketplace`.
 
+A project or client set up before 13 Dec 2026 names `tjentic/marketplace`. GitHub redirects that address to `tommystandards/marketplace`, so it keeps working, and `repo-standards apply .` rewrites a project's settings to the new address.
+
 The marketplace pins the commit each client installs, so a selection is reproducible and a project never names a version.
 
 ## Project generator
