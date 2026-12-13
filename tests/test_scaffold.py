@@ -26,7 +26,9 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     claude = json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))
     assert claude["enabledPlugins"] == {plugin: True}
     assert claude["extraKnownMarketplaces"] == {
-        "tjentic": {"source": {"source": "github", "repo": "tommystandards/marketplace"}}
+        "tjentic": {
+            "source": {"source": "github", "repo": "tommystandards/marketplace"}
+        }
     }
     codex = tomllib.loads((project / ".codex/config.toml").read_text(encoding="utf-8"))
     assert codex["plugins"] == {plugin: {"enabled": True}}
