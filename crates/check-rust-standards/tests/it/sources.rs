@@ -181,12 +181,47 @@ fn extension_traits_follow_the_convention() {
         "#[ext(PathBufExt)]\nimpl PathBuf {\n    fn stamp(&self) {}\n}",
         "#[ext(PathExt)]\nimpl Path {\n    fn stamp(self) {}\n}",
         "#[ext(PathExt)]\npub(crate) impl Path {\n    fn stored(text: &str) -> Self {}\n}",
+        "#[ext(PathExt)]\npub(crate) unsafe impl Path {\n    fn stored(text: &str) -> Self {}\n}",
+        "#[ext(PathExt)]\npub default impl Path {\n    fn stored(text: &str) -> Self {}\n}",
+        "mod inner {\n#[ext(PathExt)]\npub(super) impl Path {\n    fn stored(self) {}\n}\n}",
     ] {
         let project = Project::application();
         project.write("src/sqlite.rs", &format!("use easy_ext::ext;\n{block}\n"));
 
         assert_eq!(project.rules(), ["RS010"], "{block}");
     }
+}
+
+#[test]
+fn a_file_is_read_whatever_opens_it() {
+    let block = "use easy_ext::ext;\n#[ext(PathExt)]\nimpl Path {\n    fn stamp(self) {}\n}\n";
+    for (opening, line) in [
+        ("#!/usr/bin/env -S cargo +nightly -Zscript\n", 5),
+        ("\u{feff}", 4),
+        ("#![allow(dead_code)]\n", 5),
+        ("#! /* why */ [allow(dead_code)]\n", 5),
+        ("#!/* why */ [allow(\n    dead_code\n)]\n", 7),
+    ] {
+        let project = Project::application();
+        project.write("src/sqlite.rs", &format!("{opening}{block}"));
+
+        assert_eq!(
+            project.findings(),
+            [format!("src/sqlite.rs:{line}: RS010")],
+            "{opening}"
+        );
+    }
+}
+
+#[test]
+fn a_restricted_trait_is_not_an_impl_block() {
+    let project = Project::application();
+    project.write(
+        "src/sqlite.rs",
+        "pub impl(crate) trait Stamp {}\npub impl(crate) unsafe trait Seal {}\n",
+    );
+
+    assert_eq!(project.findings(), Vec::<String>::new());
 }
 
 #[test]
