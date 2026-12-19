@@ -6,9 +6,9 @@ import pytest
 MARKETPLACE_URL = "https://github.com/tommystandards/marketplace.git"
 
 PLUGINS = """\
-name = "tjentic"
-display-name = "TJentic"
-owner = "TJentic"
+name = "tommystandards"
+display-name = "tommystandards"
+owner = "tommystandards"
 description = "A small stand-in for the tommystandards marketplace's list."
 
 [plugins.rust]

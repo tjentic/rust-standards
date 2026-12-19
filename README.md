@@ -52,7 +52,7 @@ Each client lists every convention skill by its description, and the agent invok
 
 For a PR or working change, use [the shared `dev:review` skill](https://github.com/tommystandards/dev) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can pin each skill's `SKILL.md` path instead.
 
-When upgrading from the old per-repository marketplace (`rust@tjentic-rust`), run `repo-standards apply . --select rust` to replace it with `rust@tommystandards`, then reinstall from `tommystandards/marketplace`.
+A setup that still names the old per-repository marketplace (`rust@tjentic-rust`) or the former `tjentic` marketplace (`rust@tjentic`) moves as [the marketplace says](https://github.com/tommystandards/marketplace#move-from-the-tjentic-name).
 
 The marketplace pins the commit each client installs, so a selection is reproducible and a project never names a version.
 
