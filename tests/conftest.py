@@ -9,14 +9,14 @@ PLUGINS = """\
 name = "tjentic"
 display-name = "TJentic"
 owner = "TJentic"
-description = "A small stand-in for the tjentic marketplace's list."
+description = "A small stand-in for the tommystandards marketplace's list."
 
 [plugins.rust]
-repository = "rust-standards"
+repository = "rust"
 match = ["Cargo.toml", "*.rs"]
 
 [plugins.diesel]
-repository = "rust-standards"
+repository = "rust"
 path = "plugins/diesel"
 dependencies = ["rust"]
 """

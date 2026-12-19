@@ -1,4 +1,4 @@
-# rust-standards: standards/guide/concepts.toml
+# rust: standards/guide/concepts.toml
 # Concepts in teaching order. Every concept's prerequisites come earlier in the file.
 subject = "rust"
 teaching = "standards/guide/teaching.md"   # how Rust is taught: bridges from C++ and C#, compiler messages first
