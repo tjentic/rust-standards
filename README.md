@@ -36,23 +36,23 @@ convention skills: `persistence` and `migrations`.
 | `seaorm` | SeaORM 2 and `sea-orm-migration` | [Persistence](plugins/seaorm/skills/conventions/persistence/SKILL.md) · [Migrations](plugins/seaorm/skills/conventions/migrations/SKILL.md) |
 | `sqlx` | SQLx 0.9 and `sqlx-cli` | [Persistence](plugins/sqlx/skills/conventions/persistence/SKILL.md) · [Migrations](plugins/sqlx/skills/conventions/migrations/SKILL.md) |
 
-Install one the same way as `rust`, for example `claude plugin install seaorm@tjentic --scope project`.
+Install one the same way as `rust`, for example `claude plugin install seaorm@tommystandards --scope project`.
 A framework's conventions belong in this repository as a plugin under `plugins/<name>/`, registered in
 `plugins.toml` in [`tommystandards/marketplace`](https://github.com/tommystandards/marketplace/blob/main/plugins.toml) with
-`repository = "rust-standards"`, `path = "plugins/<name>"` and `dependencies = ["rust"]`; never in a repository of their own.
+`repository = "rust"`, `path = "plugins/<name>"` and `dependencies = ["rust"]`; never in a repository of their own.
 
 ### Load the conventions in an agent session
 
-Every tjentic plugin, including `rust` and its framework plugins, is installed from one marketplace, `tommystandards/marketplace`, as `<name>@tjentic`, at the commit it pins. This repository publishes no marketplace of its own. Trusted projects generated with `new-rust-project` declare that marketplace and select `rust@tjentic` in both native project settings. For an existing project, run `repo-standards apply . --select rust` from [plugin-template](https://github.com/tommystandards/plugin-template#set-up-a-repository).
+Every tommystandards plugin, including `rust` and its framework plugins, is installed from one marketplace, `tommystandards/marketplace`, as `<name>@tommystandards`, at the commit it pins. This repository publishes no marketplace of its own. Trusted projects generated with `new-rust-project` declare that marketplace and select `rust@tommystandards` in both native project settings. For an existing project, run `repo-standards apply . --select rust` from [plugin-template](https://github.com/tommystandards/plugin-template#set-up-a-repository).
 
 Each client lists every convention skill by its description, and the agent invokes the one for the subject at hand, such as `rust:error-handling`. This plugin ships no hooks.
 
-- **Claude Code.** Register the marketplace with `claude plugin marketplace add tommystandards/marketplace`, then install in the intended checkout with `claude plugin install rust@tjentic --scope local` and open a session.
-- **Codex.** Register the marketplace with `codex plugin marketplace add tommystandards/marketplace`, then run `codex plugin add rust@tjentic`. For project-only use, set `enabled = false` under `[plugins."rust@tjentic"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`.
+- **Claude Code.** Register the marketplace with `claude plugin marketplace add tommystandards/marketplace`, then install in the intended checkout with `claude plugin install rust@tommystandards --scope local` and open a session.
+- **Codex.** Register the marketplace with `codex plugin marketplace add tommystandards/marketplace`, then run `codex plugin add rust@tommystandards`. For project-only use, set `enabled = false` under `[plugins."rust@tommystandards"]` in the user config and `enabled = true` under the same table in the trusted project's `.codex/config.toml`.
 
-For a PR or working change, use [the shared `dev:review` skill](https://github.com/tommystandards/dev-standards) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can pin each skill's `SKILL.md` path instead.
+For a PR or working change, use [the shared `dev:review` skill](https://github.com/tommystandards/dev) to review the whole change against its adopted standards. Teams that select individual convention files for checked-in project instructions can pin each skill's `SKILL.md` path instead.
 
-When upgrading from the old per-repository marketplace (`rust@tjentic-rust`), run `repo-standards apply . --select rust` to replace it with `rust@tjentic`, then reinstall from `tommystandards/marketplace`.
+A setup that still names the old per-repository marketplace (`rust@tjentic-rust`) or the former `tjentic` marketplace (`rust@tjentic`) moves as [the marketplace says](https://github.com/tommystandards/marketplace#move-from-the-tjentic-name).
 
 The marketplace pins the commit each client installs, so a selection is reproducible and a project never names a version.
 
@@ -60,7 +60,7 @@ The marketplace pins the commit each client installs, so a selection is reproduc
 
 From this checkout, install the command with `uv tool install .` or run it with
 `uv run --locked new-rust-project`. Use Python 3.14 or newer and a Rust toolchain
-managed by rustup. The generator fetches the tjentic plugin list, so it needs network access.
+managed by rustup. The generator fetches the tommystandards plugin list, so it needs network access.
 
 The destination must be an existing parent directory. The generator creates one
 new child directory per project.
@@ -79,7 +79,7 @@ Windows and Ubuntu CI. They include shared Codex and Claude Code instructions.
 Git initialization is a separate step. Run the
 [`rust:toolchain`](plugins/rust/skills/conventions/toolchain/SKILL.md) gate from the generated project.
 
-The generator reads the plugin list in the [tjentic marketplace](https://github.com/tommystandards/marketplace) to select contributor plugins (`<name>@tjentic`) from the planned files, and installs its pinned repository standards workflow. It needs network access to fetch that list. CI checks selections again as the repository changes. [Repository setup](https://github.com/tommystandards/plugin-template#set-up-a-repository)
+The generator reads the plugin list in the [tommystandards marketplace](https://github.com/tommystandards/marketplace) to select contributor plugins (`<name>@tommystandards`) from the planned files, and installs its pinned repository standards workflow. It needs network access to fetch that list. CI checks selections again as the repository changes. [Repository setup](https://github.com/tommystandards/plugin-template#set-up-a-repository)
 
 Repeat `--select PLUGIN` to add a plugin that no planned file selects, using its plain name from the marketplace, such as `--select diesel`. A plugin's dependencies come with it.
 
@@ -92,7 +92,7 @@ project. It reads every Cargo package under `--root` that Git does not ignore, a
 `syn`, and lives in [`crates/check-rust-standards`](crates/check-rust-standards).
 
 ```sh
-cargo install --locked --git https://github.com/tommystandards/rust-standards.git --rev <commit> check-rust-standards
+cargo install --locked --git https://github.com/tommystandards/rust.git --rev <commit> check-rust-standards
 check-rust-standards --root .
 ```
 
@@ -139,5 +139,5 @@ Follow the shared `dev:adopting-conventions` task when proposing a shared rule.
 The [concept map](standards/guide/concepts.toml)
 lists the Rust topics to learn in teaching order, and the
 [teaching guide](standards/guide/teaching.md) says how they are taught. The
-[learning plugin](https://github.com/tommystandards/learning-standards) teaches from them
+[learning plugin](https://github.com/tommystandards/learning) teaches from them
 and keeps your record; `learning check standards/guide/concepts.toml` validates the map.

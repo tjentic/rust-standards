@@ -22,18 +22,18 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     assert main(arguments) == 0
 
     project = tmp_path / "example"
-    plugin = "rust@tjentic"
+    plugin = "rust@tommystandards"
     claude = json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))
     assert claude["enabledPlugins"] == {plugin: True}
     assert claude["extraKnownMarketplaces"] == {
-        "tjentic": {
+        "tommystandards": {
             "source": {"source": "github", "repo": "tommystandards/marketplace"}
         }
     }
     codex = tomllib.loads((project / ".codex/config.toml").read_text(encoding="utf-8"))
     assert codex["plugins"] == {plugin: {"enabled": True}}
     assert codex["marketplaces"] == {
-        "tjentic": {
+        "tommystandards": {
             "source_type": "git",
             "source": "https://github.com/tommystandards/marketplace.git",
         }
@@ -42,7 +42,7 @@ def test_project_contents(tmp_path: Path, *, library: bool) -> None:
     assert (project / "src/lib.rs").is_file()
     assert (project / "src/main.rs").exists() is (not library)
     assert (project / "CLAUDE.md").read_text(encoding="utf-8").strip() == "@AGENTS.md"
-    assert "https://github.com/tommystandards/rust-standards" in (
+    assert "https://github.com/tommystandards/rust#using-the-conventions" in (
         project / "AGENTS.md"
     ).read_text(encoding="utf-8")
     cargo = (project / "Cargo.toml").read_text(encoding="utf-8")
@@ -59,7 +59,10 @@ def test_select_adds_a_plugin_and_its_dependency_to_files_and_ci(
     assert main([*arguments, "--toolchain", "1.100.0", "--select", "diesel"]) == 0
     project = tmp_path / "stored"
     claude = json.loads((project / ".claude/settings.json").read_text(encoding="utf-8"))
-    assert claude["enabledPlugins"] == {"rust@tjentic": True, "diesel@tjentic": True}
+    assert claude["enabledPlugins"] == {
+        "rust@tommystandards": True,
+        "diesel@tommystandards": True,
+    }
     workflow = (project / ".github/workflows/repository-standards.yml").read_text(
         encoding="utf-8"
     )
